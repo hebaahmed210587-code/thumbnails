@@ -1,6 +1,6 @@
 # What If You Let Your Bully Win for 10 Years?
 
-- **الطول:** حوالي 3:54 دقيقة، 548 كلمة (الأوقات تقديرية لحد ما الصوت يتسجل)
+- **الطول:** حوالي 3:55 دقيقة، 550 كلمة (الأوقات تقديرية لحد ما الصوت يتسجل)
 - **الصوت:** الراوي رقم 6. الشخصيات بتتكلم 4 مرات بس
 - **القصة في سطر:** وعد مامته ما يقفلش إيده تاني، بس لو ما قفلهاش هتضيع هي والمدينة
 
@@ -8,17 +8,17 @@
 
 > The strongest man alive just threw his hardest punch.  
 > You stopped it with one finger.  
-> Nobody saw you. They think the boy behind you did it.  
+> Nobody saw you. They think the boy in front of you did it.  
 > His name is Brock. He has beaten you up for ten years.  
 > And you let him. Every single time.
 
 **بالعربي:** أقوى راجل في العالم ضرب بكل قوته، وانت وقّفته بصباع. ومحدش شافك. كلهم فاكرين إن بروك هو اللي عملها، وبروك بيضربك من 10 سنين.
 
-**الصورة:** قبضة عملاقة واقفة عند صباعك. وراك المتنمّر بروك مغمّض عينيه. اللوحة: 0 – 1,000.
+**الصورة:** قبضة عملاقة واقفة عند صباعك الطالع من فوق كتف بروك. بروك قدامك مغمّض عينيه، وانت وشك هادي. اللوحة: 0 – 1,000.
 
 **النقلة:** عينك تعكس اللوحة، ندخل جواها ونرجع بالزمن
 
-## المشهد 2: أول ضربة (0:19 – 0:42)
+## المشهد 2: أول ضربة (0:19 – 0:43)
 
 > You were seven. You were angry. So you hit a wall.  
 > One punch.  
@@ -34,7 +34,7 @@
 
 **النقلة:** التراب يهدى، يظهر جبس على دراع مامتك
 
-## المشهد 3: 1,000 هزيمة (0:42 – 1:02)
+## المشهد 3: 1,000 هزيمة (0:43 – 1:02)
 
 > The next day, Brock shoved you. It felt like a leaf.  
 > But you fell down anyway.  
@@ -77,7 +77,7 @@
 
 **النقلة:** خطوة كراج على الأرض، كوباية بروك تتهز
 
-## المشهد 6: ليلة الماتش (1:33 – 1:55)
+## المشهد 6: ليلة الماتش (1:33 – 1:56)
 
 > You find Brock in the locker room. He is shaking.  
 > He tells you the truth. He never stopped that truck.  
@@ -92,7 +92,7 @@
 
 **النقلة:** بروك يمسك الباب، النور يغطي الشاشة
 
-## المشهد 7: الماتش السري (1:55 – 2:17)
+## المشهد 7: الماتش السري (1:56 – 2:18)
 
 > Krag swings. Brock shuts his eyes.  
 > One finger.  
@@ -108,7 +108,7 @@
 
 **النقلة:** الجمهور بيهتف، الكاميرا تعدّي من وسطهم لعين كراج
 
-## المشهد 8: اتكشفت (2:17 – 2:41)
+## المشهد 8: اتكشفت (2:18 – 2:41)
 
 > Then Krag walks back in. He is smiling.  
 > He walks straight past Brock. And stops in front of you.  
@@ -124,7 +124,7 @@
 
 **النقلة:** الفوطة تلمس الأرض، والضربة تبدأ
 
-## المشهد 9: بروك (2:41 – 3:02)
+## المشهد 9: بروك (2:41 – 3:03)
 
 > And somebody jumps in the way.  
 > Brock. No powers. No plan. Just Brock.  
@@ -139,7 +139,7 @@
 
 **النقلة:** إيد بروك على الأرض، ثم إيد مامتك القديمة
 
-## المشهد 10: الضربة (3:02 – 3:28)
+## المشهد 10: الضربة (3:03 – 3:28)
 
 > For the first time in ten years, you make a fist.  
 > The lights go out. The ring bends. Krag stops smiling.  
@@ -155,7 +155,7 @@
 
 **النقلة:** السما المفتوحة، ثم شمس تاني يوم في المدرسة
 
-## المشهد 11: النهاية (3:28 – 3:54)
+## المشهد 11: النهاية (3:28 – 3:55)
 
 > Monday. Brock walks up to you in the hallway. He raises his fist.  
 > Then he opens it, and shakes your hand.  
