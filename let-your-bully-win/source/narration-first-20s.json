@@ -1,0 +1,50 @@
+[
+ {
+  "id": "a1",
+  "text": "The strongest man alive just threw his hardest punch.",
+  "pause": 0.5,
+  "seed": 11
+ },
+ {
+  "id": "a2",
+  "text": "You stopped it with one finger.",
+  "pause": 1.9,
+  "seed": 11
+ },
+ {
+  "id": "a3",
+  "text": "Nobody saw you.",
+  "pause": 0.45,
+  "seed": 7
+ },
+ {
+  "id": "a4",
+  "text": "They think the boy in front of you did it.",
+  "pause": 0.6,
+  "seed": 11
+ },
+ {
+  "id": "a5",
+  "text": "His name is Brock.",
+  "pause": 0.5,
+  "seed": 23
+ },
+ {
+  "id": "a6",
+  "text": "He has beaten you up for ten years.",
+  "pause": 0.55,
+  "seed": 11
+ },
+ {
+  "id": "a7",
+  "text": "And you let him.",
+  "pause": 0.5,
+  "seed": 11
+ },
+ {
+  "id": "a8",
+  "text": "Every single time.",
+  "pause": 0.6,
+  "seed": 7
+ }
+]
