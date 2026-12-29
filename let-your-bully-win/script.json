@@ -1,0 +1,351 @@
+[
+ {
+  "id": "n01",
+  "text": "The strongest man alive just threw his hardest punch.",
+  "pause": 0.4
+ },
+ {
+  "id": "n02",
+  "text": "You stopped it with one finger.",
+  "pause": 1.6
+ },
+ {
+  "id": "n03",
+  "text": "Nobody saw you. They think the boy behind you did it.",
+  "pause": 0.4
+ },
+ {
+  "id": "n04",
+  "text": "His name is Brock. He has beaten you up for ten years.",
+  "pause": 0.4
+ },
+ {
+  "id": "n05",
+  "text": "And you let him. Every single time.",
+  "pause": 0.8
+ },
+ {
+  "id": "n06",
+  "text": "You were seven. You were angry. So you hit a wall.",
+  "pause": 0.4
+ },
+ {
+  "id": "n07",
+  "text": "One punch.",
+  "pause": 0.9
+ },
+ {
+  "id": "n08",
+  "text": "The wall cracked. Then the hallway. Then the whole school came down.",
+  "pause": 0.5
+ },
+ {
+  "id": "n09",
+  "text": "Everyone got out. Your mother came out last, holding a broken arm.",
+  "pause": 0.5
+ },
+ {
+  "id": "n10",
+  "text": "She wasn't angry. She just held your hand until it opened.",
+  "pause": 0.4
+ },
+ {
+  "id": "c01",
+  "text": "Never close that fist again.",
+  "pause": 0.6,
+  "who": "mom"
+ },
+ {
+  "id": "n11",
+  "text": "You promised.",
+  "pause": 1.0
+ },
+ {
+  "id": "n12",
+  "text": "The next day, Brock shoved you. It felt like a leaf.",
+  "pause": 0.4
+ },
+ {
+  "id": "n13",
+  "text": "But you fell down anyway.",
+  "pause": 0.5
+ },
+ {
+  "id": "n14",
+  "text": "You got good at it. You learned to roll with every punch.",
+  "pause": 0.4
+ },
+ {
+  "id": "n15",
+  "text": "Because if you stood still, his hand would break.",
+  "pause": 0.6
+ },
+ {
+  "id": "n16",
+  "text": "Fifty losses. Four hundred. One thousand.",
+  "pause": 0.4
+ },
+ {
+  "id": "n17",
+  "text": "Your score against Brock is zero.",
+  "pause": 0.7
+ },
+ {
+  "id": "n18",
+  "text": "Then a truck lost its brakes, and Brock was in the road.",
+  "pause": 0.4
+ },
+ {
+  "id": "n19",
+  "text": "You stood behind him and put out one foot.",
+  "pause": 0.8
+ },
+ {
+  "id": "n20",
+  "text": "The truck folded like paper.",
+  "pause": 0.4
+ },
+ {
+  "id": "n21",
+  "text": "Every phone was pointing at Brock.",
+  "pause": 0.5
+ },
+ {
+  "id": "n22",
+  "text": "By morning, he had a parade. By Friday, he had a statue.",
+  "pause": 0.4
+ },
+ {
+  "id": "n23",
+  "text": "You held his bag.",
+  "pause": 0.9
+ },
+ {
+  "id": "n24",
+  "text": "But someone else was watching.",
+  "pause": 0.5
+ },
+ {
+  "id": "n25",
+  "text": "Krag had fought the champions of nine cities.",
+  "pause": 0.4
+ },
+ {
+  "id": "n26",
+  "text": "When a champion lost, Krag flattened the city.",
+  "pause": 0.6
+ },
+ {
+  "id": "n27",
+  "text": "Now he wanted Brock.",
+  "pause": 0.9
+ },
+ {
+  "id": "n28",
+  "text": "You find Brock in the locker room. He is shaking.",
+  "pause": 0.4
+ },
+ {
+  "id": "n29",
+  "text": "He tells you the truth. He never stopped that truck.",
+  "pause": 0.5
+ },
+ {
+  "id": "n30",
+  "text": "He could run. The back door is open.",
+  "pause": 0.6
+ },
+ {
+  "id": "n31",
+  "text": "But the whole city is out there. So he walks to the ring.",
+  "pause": 0.5
+ },
+ {
+  "id": "n32",
+  "text": "For the first time, you respect him.",
+  "pause": 0.6
+ },
+ {
+  "id": "n33",
+  "text": "And you follow him out, carrying the towel.",
+  "pause": 0.8
+ },
+ {
+  "id": "n34",
+  "text": "Krag swings. Brock shuts his eyes.",
+  "pause": 0.3
+ },
+ {
+  "id": "n35",
+  "text": "One finger.",
+  "pause": 1.2
+ },
+ {
+  "id": "n36",
+  "text": "Brock opens his eyes. He is still alive.",
+  "pause": 0.4
+ },
+ {
+  "id": "n37",
+  "text": "So he throws the worst punch you have ever seen.",
+  "pause": 0.4
+ },
+ {
+  "id": "n38",
+  "text": "You blow, very gently, over his shoulder.",
+  "pause": 0.5
+ },
+ {
+  "id": "n39",
+  "text": "Krag goes through three walls.",
+  "pause": 0.7
+ },
+ {
+  "id": "n40",
+  "text": "The crowd screams Brock's name. You almost got away with it.",
+  "pause": 1.0
+ },
+ {
+  "id": "n41",
+  "text": "Then Krag walks back in. He is smiling.",
+  "pause": 0.4
+ },
+ {
+  "id": "n42",
+  "text": "He walks straight past Brock. And stops in front of you.",
+  "pause": 1.8
+ },
+ {
+  "id": "c02",
+  "text": "I was looking for you.",
+  "pause": 0.6,
+  "who": "krag"
+ },
+ {
+  "id": "n43",
+  "text": "He hits you. You don't move. You don't hit back.",
+  "pause": 0.4
+ },
+ {
+  "id": "n44",
+  "text": "You promised.",
+  "pause": 0.5
+ },
+ {
+  "id": "n45",
+  "text": "So Krag stops hitting you. He turns, and swings at the crowd.",
+  "pause": 0.4
+ },
+ {
+  "id": "n46",
+  "text": "Your mother is in the front row.",
+  "pause": 0.8
+ },
+ {
+  "id": "n47",
+  "text": "And somebody jumps in the way.",
+  "pause": 0.7
+ },
+ {
+  "id": "n48",
+  "text": "Brock. No powers. No plan. Just Brock.",
+  "pause": 0.6
+ },
+ {
+  "id": "n49",
+  "text": "He hits the floor. He looks at your hands, and he finally understands.",
+  "pause": 0.4
+ },
+ {
+  "id": "c03",
+  "text": "Ten years. You were protecting me.",
+  "pause": 1.0,
+  "who": "brock"
+ },
+ {
+  "id": "n50",
+  "text": "You look at your mother. She is looking at your open hand.",
+  "pause": 2.0
+ },
+ {
+  "id": "c04",
+  "text": "Close it.",
+  "pause": 1.2,
+  "who": "mom"
+ },
+ {
+  "id": "n51",
+  "text": "For the first time in ten years, you make a fist.",
+  "pause": 0.8
+ },
+ {
+  "id": "n52",
+  "text": "The lights go out. The ring bends. Krag stops smiling.",
+  "pause": 0.5
+ },
+ {
+  "id": "n53",
+  "text": "You swing.",
+  "pause": 1.8
+ },
+ {
+  "id": "n54",
+  "text": "And you stop, one inch from his face.",
+  "pause": 0.7
+ },
+ {
+  "id": "n55",
+  "text": "Behind him, the clouds split in half.",
+  "pause": 0.6
+ },
+ {
+  "id": "n56",
+  "text": "Krag sits down. He doesn't get up.",
+  "pause": 0.5
+ },
+ {
+  "id": "n57",
+  "text": "You didn't break your promise. You just learned what it meant.",
+  "pause": 1.0
+ },
+ {
+  "id": "n58",
+  "text": "Monday. Brock walks up to you in the hallway. He raises his fist.",
+  "pause": 0.7
+ },
+ {
+  "id": "n59",
+  "text": "Then he opens it, and shakes your hand.",
+  "pause": 0.6
+ },
+ {
+  "id": "n60",
+  "text": "At lunch, he asks to arm wrestle. The whole school is watching.",
+  "pause": 0.4
+ },
+ {
+  "id": "n61",
+  "text": "You let him win.",
+  "pause": 0.4
+ },
+ {
+  "id": "n62",
+  "text": "Zero wins. One thousand and one losses.",
+  "pause": 1.0
+ },
+ {
+  "id": "n63",
+  "text": "But a list falls out of Krag's coat. Ten names.",
+  "pause": 0.4
+ },
+ {
+  "id": "n64",
+  "text": "Krag is number ten.",
+  "pause": 0.7
+ },
+ {
+  "id": "n65",
+  "text": "Subscribe, before number nine gets here.",
+  "pause": 0.5
+ }
+]
