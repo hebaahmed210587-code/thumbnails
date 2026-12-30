@@ -1,0 +1,58 @@
+[
+ {
+  "id": "a1",
+  "who": "narrator",
+  "text": "The strongest man alive just threw his hardest punch.",
+  "start": 0,
+  "end": 2.576
+ },
+ {
+  "id": "a2",
+  "who": "narrator",
+  "text": "You stopped it with one finger.",
+  "start": 3.076,
+  "end": 4.489
+ },
+ {
+  "id": "a3",
+  "who": "narrator",
+  "text": "Nobody saw you.",
+  "start": 6.389,
+  "end": 7.465
+ },
+ {
+  "id": "a4",
+  "who": "narrator",
+  "text": "They think the boy in front of you did it.",
+  "start": 7.915,
+  "end": 9.733
+ },
+ {
+  "id": "a5",
+  "who": "narrator",
+  "text": "His name is Brock.",
+  "start": 10.333,
+  "end": 11.676
+ },
+ {
+  "id": "a6",
+  "who": "narrator",
+  "text": "He has beaten you up for ten years.",
+  "start": 12.176,
+  "end": 14.289
+ },
+ {
+  "id": "a7",
+  "who": "narrator",
+  "text": "And you let him.",
+  "start": 14.839,
+  "end": 16.013
+ },
+ {
+  "id": "a8",
+  "who": "narrator",
+  "text": "Every single time.",
+  "start": 16.513,
+  "end": 18.159
+ }
+]
