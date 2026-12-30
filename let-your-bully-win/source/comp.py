@@ -23,7 +23,7 @@ def burst(im,c,R,seed,a=1.0,cols=('#ffffff','#ffd84a','#ff7a1f')):
             t=math.pi*i/n+.2;q=R*k*((1 if i%2==0 else .46)*(.8+.4*r.random()));P.append((c[0]*W+q*math.cos(t),c[1]*H+q*math.sin(t)))
         d.polygon(P,fill=col,outline='#120a18',width=6 if k==1 else 0)
 def shake(im,amp,k,zoom=1.0):
-    z=zoom+amp/W*2.2;w,h=int(W*z),int(H*z);r=random.Random(k*7+1);dx,dy=r.uniform(-amp,amp),r.uniform(-amp,amp)
+    z=zoom+amp/H*2.3;w,h=int(W*z),int(H*z);r=random.Random(k*7+1);dx,dy=r.uniform(-amp,amp),r.uniform(-amp,amp)
     return im.resize((w,h),Image.BICUBIC).crop((int((w-W)/2+dx),int((h-H)/2+dy),int((w-W)/2+dx)+W,int((h-H)/2+dy)+H))
 def whip(im,dx,n=14):
     a=np.asarray(im,'float32');o=np.zeros_like(a)
@@ -71,14 +71,14 @@ def compose(n,i,N,t,u):
         im=shake(im,16*math.exp(-2.5*t),i)
     if n=='s06': im=shake(im,2,i)
     if n=='s07':
-        scr=im.crop((int(W*.13),0,int(W*.92),H)).resize((1330,int(1330*H/(W*.79))));o=crowdblur().copy().crop((60+int(30*math.sin(t)),50,60+int(30*math.sin(t))+W,50+H));sw,sh=1330,scr.height
+        scr=im.crop((int(W*.08),0,int(W*.87),H)).resize((1330,int(1330*H/(W*.79))));o=crowdblur().copy().crop((60+int(30*math.sin(t)),50,60+int(30*math.sin(t))+W,50+H));sw,sh=1330,scr.height
         ph=Image.new('RGBA',(sw+90,sh+76));d=ImageDraw.Draw(ph);d.rounded_rectangle((0,0,sw+89,sh+75),58,fill='#17131f',outline='#3b3550',width=7);m=Image.new('L',scr.size);ImageDraw.Draw(m).rounded_rectangle((0,0,sw-1,sh-1),30,fill=255);ph.paste(scr,(45,38),m)
         if (i//8)%2==0: d.ellipse((85,76,115,106),fill='#ff2d3d')
         d.rounded_rectangle((126,68,232,114),12,fill='#ff2d3d');d.text((179,92),'LIVE',font=fnt('a',30),fill='white',anchor='mm');d.text((250,92),f'{int(48210+t*9300):,} watching',font=fnt('a',30),fill='white',anchor='lm',stroke_width=3,stroke_fill='#17131f')
         r=random.Random(4)
         for q in range(16):
             y=sh-((t*430+r.random()*sh*1.2)%(sh*1.05));x=sw-90+36*math.sin(t*4+q)+r.uniform(-50,50);heart(d,x,y+30,r.uniform(22,40),r.choice(('#ff4d6d','#ff8fa3','#ffd84a')))
-        for q,(s,at) in enumerate((('BROCK DID IT',.10),('ONE HAND??',.45),('WHO IS THIS KID',.80))):
+        for q,(s,at) in enumerate((('BROCK DID IT',.10),('HE BLOCKED IT!!',.45),('WHO IS THIS KID',.80))):
             if t>at:
                 e=min(1,(t-at)/.15);y=sh-190+q*70;w=fnt('a',36).getlength(s);d.rounded_rectangle((85-60*(1-e),y,85-60*(1-e)+w+44,y+56),26,fill=(15,10,25,215));d.text((107-60*(1-e),y+28),s,font=fnt('a',36),fill='white',anchor='lm')
         z=.98+.05*u;ph=ph.resize((int(ph.width*z),int(ph.height*z)),Image.BICUBIC).rotate(-3+1.2*math.sin(t*3),Image.BICUBIC,expand=True);o.paste(ph,((W-ph.width)//2,(H-ph.height)//2+16),ph);im=o

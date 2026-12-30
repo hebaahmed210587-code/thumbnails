@@ -41,11 +41,21 @@ def b():
     tag('b',f);debris(34,(0,8,11),4,'e8dcc8',7,.1,9);debris(26,(2,3,11),9,'c9b79a',6,.3,9)
 S('A06','n08.2',((0,-9,3.4),(0,10,5.0),26,5),b,(1.05,1.18,.5,.42),[('crack',.5,.92,-1.57,2.4),('crack',.5,.06,1.4,1.6),('shake',16)],st=1,blur=1)
 def b():
-    G.update(DAY);bg(lin('8fc4ec'));tag('b',lambda:box((0,0,-.3),(160,60,.6),T('gd','9cc47a',True),ol=0));blocks(0,8,26,13,9,5,'d98a5f',.25,3);blocks(0,7,8,16,3,6,'e8b06a',.1,5)
-S('A07','n08.3',((-4,-30,3.6),(0,8,7),32,-3),b,(1.0,1.1,.5,.5),[('dust',.45,.72,.25,1.0),('shake',14)],st=1,blur=1)
+    G.update(DAY);bg(lin('8fc4ec'));tag('b',lambda:(box((0,0,-.3),(160,60,.6),T('gd','9cc47a',True),ol=0),box((0,-6,.02),(5,24,.1),T('pt','d8cbb4',True),ol=0),[ellip((x,16,z),(4,3,z),T('tr'+str(i),c),.9) for i,(x,z,c) in enumerate(((-27,5,'6fa85a'),(-22,4,'7fb868'),(23,4.6,'6fa85a'),(28,5.6,'7fb868')))],[ellip((x,34,17+a),(4.5,1,1.3),flat('cl',(1,1,1)),0) for x,a in((-20,0),(-16.5,.9),(13,2),(16.5,2.8),(20,2))]))
+    S_,L_=shatter(B.school_panels(),0,8,t0=.62,seed=4,g=15,core_='d8c8b4',pile=2.6);a=tag('f',schoolsign(0,0,0));mv(a,lambda o,t,u:(setattr(o,'location',V((.4*max(0,t-.7),5.4-2.2*max(0,min(.8,t-.7)),max(.9,6.1-7.5*max(0,t-.66)**2)))),setattr(o,'rotation_euler',(-1.0*min(1,max(0,t-.8)*1.6),.35*min(1,max(0,t-.62)*2.4),0))))
+    for k in a.children: mv(k,lambda o,t,u:None)
+    puffs(16,-19,19,3.2,5.4,.72,2,'e4d3ba',2.7,1.6,.9);puffs(9,-15,15,10,12,.85,5,'d6c3a8',4.2,4.2,1.0);debris(26,(0,5.5,8),13,'c9704e',7,.66,12,(5,4));debris(20,(-10,6,6),14,'e8dcc8',5,.70,12,(6,3.4));debris(20,(10,6,6),15,'e8dcc8',5,.70,12,(6,3.4))
+S('A07','n08.3',((-3,-31,3.4),(0,8,8.2),32,-2),b,(1.0,1.08,.5,.5),[('shake',14)],st=1,blur=1)
 def ruins(day=True):
     G.update(DUSTG);bg(lin('e8c9a0'))
-    tag('b',lambda:(box((0,0,-.3),(160,60,.6),T('gd','b9a486',True),ol=0),[box((x,14+abs(x)*.1,h/2),(3.4,3,h),T('rw','c9805c',True),(0,a,0),1) for x,h,a in((-15,9,3),(-10.5,6,-4),(-5,3,8),(6,4,-9),(11,8,3),(15.5,11,-2))]));rubble(16,-16,16,4,9,3,'c9805c','b',1.7)
+    tag('b',lambda:(box((0,0,-.3),(160,60,.6),T('gd','b9a486',True),ol=0),[box((x,34,h/2),(w,2,h),T('hz',c),ol=0) for x,h,w,c in((-24,7,9,'dcb890'),(-13,10,6,'d8b48c'),(2,6,12,'dcb890'),(15,9,7,'d8b48c'),(26,12,9,'dcb890'))]))
+    wallrest(-13.5,13,11,11,'c9704e',3);wallrest(-3.2,17,7,6.5,'dc9560',8);wallrest(4.2,16.5,6,5,'c9704e',12);wallrest(13.8,13,11,12.5,'c9704e',5)
+    r=random.Random(9)
+    for i in range(30):
+        x=-17+34*(i+r.random())/30;q=r.uniform(.6,1.5)
+        if abs(x)<5: q*=.7
+        slab(x,r.uniform(5.5,11),q*.33,q,i,r.choice(('c9704e','dc9560','c9704e','6a4660')),(r.uniform(-85,-35),r.uniform(-25,25),r.uniform(-50,50)))
+    rubble(26,-17,17,4,9,3,'cdbda6','b',.7)
 def b():
     ruins()
     for i,(x,e) in enumerate(((-5.2,'worry'),(-2.6,'scared'),(0,'worry'),(2.6,'scared'),(5.2,'worry'))): C('stu','hurt' if i%2 else 'stand',e,x,.6*(i%2),-10+6*i,s=.62 if i not in(2,) else .92,seed=i)
@@ -207,10 +217,14 @@ S('E04','n39.2',((0,-24,6.2),(0,0,5.2),34,3),b,(1.0,1.12,.5,.4))
 def b(): arena_(dict(ARG,KEY=(1,.86,.72),SH=(.42,.26,.46)));C('krag','kstand','bored',0,0,10,m=lambda c,t,u:c.h.__setitem__(0,lerp(0,12,io(u))))
 S('E05','n40.1',gclo(0,3),b,(1.0,1.1,.5,.45))
 def smallcity(t0=.35):
-    G.update(DUSTG);bg(lin('f0b98a'));tag('b',lambda:box((0,0,-.3),(200,90,.6),T('sd','a08a92',True),ol=0));tag('b',lambda:[bld(x,24+abs(x)*.2,6,h,4,c,lit=.2,seed=i) for i,(x,h,c) in enumerate(((-28,10,'c9776a'),(-20,14,'8f9ccf'),(-12,9,'d9b77a'),(12,11,'7fae9f'),(20,15,'e2a06a'),(28,9,'c9776a')))])
-    for i,(x,h,c) in enumerate(((-9.5,8,'e2a06a'),(-5.6,6,'8f9ccf'),(5.6,7,'c9776a'),(9.6,9,'7fae9f'))): blocks(x,3+abs(x)*.15,3.2,h,3,int(h/1.5),c,t0+.06*abs(x)*.2,i+2,True,(1 if x>0 else -1),2.6)
+    G.update(DUSTG);bg(lin('f0b98a'));tag('b',lambda:(box((0,0,-.3),(200,90,.6),T('sd','a08a92',True),ol=0),[box((x,60,h/2),(w,2,h),T('hz','e2aa82'),ol=0) for x,h,w in((-34,15,9),(-22,22,8),(-9,14,10),(6,19,8),(20,24,9),(34,16,10))]));tag('b',lambda:[bld(x,24+abs(x)*.2,6.4,h,4,c,lit=.1,seed=i) for i,(x,h,c) in enumerate(((-27,11,'c9776a'),(-19.5,15,'8f9ccf'),(-12,10,'d9b77a'),(12,12,'7fae9f'),(19.5,16,'e2a06a'),(27,10,'c9776a')))])
+    for i,(x,w,h,c) in enumerate(((-10.6,4.6,10,'e2a06a'),(-6.0,3.8,7,'8f9ccf'),(6.0,3.8,8,'c9776a'),(10.7,4.6,11,'7fae9f'))):
+        F,tr,dk,gh=B.facade(w,h,c,random.Random(i*7+4),h>=10,'86a8cc','ffe9a8',.1,1.25,1.9);F=[f for f in F if f[0]!='AWN'];w2=w/2
+        P=[dict(poly=rc(-w2,0,w2,h),col=c,F=F,d=2.6,y=0,n=int(w*h*.62)),dict(poly=rc(-w2-.25,h,w2+.25,h+.7),col=tr,F=[],d=3.0,y=0,n=4)]
+        shatter(P,x,3+abs(x)*.12,t0=t0+.10+.02*abs(x)*.5,seed=i+2,g=14,lean=(.10 if x>0 else -.10),pile=1.3,spread=.8,pre=.10,core_='cdb49a')
+    for a in(-1,1): puffs(7,a*4.6 if a>0 else -13.5,13.5 if a>0 else -4.6,-.2,1.4,t0+.22,3+a,'e6c4a0',1.7,1.0,.9);debris(18,(a*8.3,1.5,5),20+a,'d8b898',5,t0+.12,11,(4,3.6))
 def b(): smallcity(.30);C('krag','klift','mean',0,0,0,z=2.6,sw=[(.18,'kstand','angry')],m=lambda c,t,u:c.pos.__setitem__(2,lerp(3.2,0,ease((t-.05)/.24,2))))
-S('E06','n40.1@.55',((0,-27,3.0),(0,0,6.0),34,-3),b,(1.0,1.1,.5,.5),[('shakeat',.17,40),('rings',.5,.86),('dust',.5,.9,.2,1.0)],st=1,blur=1)
+S('E06','n40.1@.55',((0,-27,3.0),(0,0,6.0),34,-3),b,(1.0,1.1,.5,.5),[('shakeat',.17,40),('rings',.5,.86)],st=1,blur=1)
 D('E07','n41.1','tvpause')
 def b(): den();C('krag','kstand','mean',0,0,-8,sw=[(.40,'kstand','meang')],hr=(6,0,0))
 S('E08','n41.2',gclo(0,-3),b,(1.0,1.18,.5,.45),[('tvglow',)])
@@ -316,7 +330,15 @@ def b():
         o=tag('f',lambda:box((-11+i*2+.0,1.5,1.2),(1.97,5.6,1.2),T('dk','8a86a8',True),ol=1));L.append((o,V((-11+i*2,1.5,1.2)),.25+.07*abs(i-6),V((r.uniform(-1,1),0,0)),r.uniform(-2.5,2.5)))
     def go(t,u):
         for o,c,s,v,w in L: k=max(0,t-s);o.location=c+v*k+V((0,0,-12*k*k));o.rotation_euler=(w*k*.6,w*k,0)
-    ACT.append(go);C('krag','kstand','mean',-19,1.5,70,z=1.8,s=1.0,sh=False)
+    ACT.append(go);cb=T('cbl','f0a070');yy=-1.9
+    def side():
+        for a in(-1,1):
+            P_=[(a*(13+23*k/12),yy,2.4+10.6*(1-k/12)**2) for k in range(13)];tb(P_,[.17]*13,cb,8,.6)
+            for p in P_[1:-1]: tb([p,(p[0],yy,1.8)],[.06,.06],cb,6,.3)
+            box((a*25,yy+.5,2.4),(22,.12,.14),T('rl','c8c4dc'),ol=.4)
+    tag('f',side);M=[tag('f',lambda:tb([(-13+26*k/20,yy,4.2+8.8*(k/10-1)**2) for k in range(21)],[.17]*21,cb,8,.6))]+[tag('f',lambda:tb([(-13+26*k/20,yy,4.2+8.8*(k/10-1)**2),(-13+26*k/20,yy,1.8)],[.06,.06],cb,6,.3)) for k in range(1,20)]
+    B_=[tag('f',lambda:tb([(a*13,yy,13),(a*12.2,yy,9.5),(a*11.9,yy,5.5),(a*12.3,yy,1.0),(a*11.8,yy,-2.5)],[.17]*5,cb,8,.6)) for a in(-1,1)]
+    ACT.append(lambda t,u:([setattr(o,'hide_render',t>.34) for o in M],[(setattr(o,'hide_render',t<=.34),setattr(o,'location',V((.5*math.sin(t*5+i)*math.exp(-t*.6),0,0)))) for i,o in enumerate(B_)]));C('krag','kstand','mean',-19,1.5,70,z=1.8,s=1.0,sh=False)
 S('H01','n61.1',((-2,-38,8),(0,0,4.6),33,-3),b,(1.0,1.1,.5,.5),[('shakeat',.1,26),('splash',.5,.92,.35)],st=1,blur=1)
 def b():
     G.update(NIGHT);bg(lin('2a2a5e'));tag('b',lambda:(box((0,0,-6),(300,200,.4),T('wt','3f5a9c'),ol=0),cityfar(50,-12,n=30)))

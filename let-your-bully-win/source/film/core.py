@@ -169,10 +169,9 @@ def steps_night():
     def f():
         box((0,0,-.3),(80,30,.6),T('gd','4a5480',True),ol=0)
         for i in range(5): box((0,5+i*1.5,.45+i*.9),(24,1.5,.9),T('stp','8088b8' if i%2 else '7880b0',True),ol=.8)
-        for o in bld(0,17,40,17,6,'6a5a92','ffd97a',.12,3,'2a2f68',2.8,3.2): o.location.z+=3.8
-        box((0,13.8,8),(5.4,.5,8),T('dr','3a2f5e'),ol=1);box((0,13.5,8),(.2,.2,8),T('dr2','ffd97a'),ol=0)
+        pass
         for x in(-9,9): tb([(x,3.6,0),(x,3.6,9.5)],[.22,.18],T('lp','2a2646'),10,.8);ellip((x,3.6,10),(.8,.8,.8),flat('lb',(1,.86,.5)),.8)
-    tag('b',f)
+    tag('b',f);school_night()
 def bedroom():
     G.update(NIGHT);bg(lin('2a2a5e'))
     def f():
@@ -240,14 +239,14 @@ def rubble(n,x0,x1,y0,y1,seed=1,col='b9aebf',lay='f',s=1):
     def f():
         for i in range(n): q=s*r.uniform(.3,1.1);box((r.uniform(x0,x1),r.uniform(y0,y1),q*.3),(q,q*r.uniform(.6,1),q*r.uniform(.5,1)),T('rb',col,True),(r.uniform(-25,25),r.uniform(-25,25),r.uniform(0,90)),.7)
     tag(lay,f)
-def debris(n,c,seed,m='e8dcc8',sp=9,t0=0,g=5):
+def debris(n,c,seed,m='e8dcc8',sp=9,t0=0,g=5,wide=(0,0)):
     r=random.Random(seed);mt=T('deb',m);L=[]
     for i in range(n):
-        o=tag('f',lambda:box(c,(.12+.3*r.random(),.1+.2*r.random(),.15+.35*r.random()),mt));a=r.random()*6.28;L.append((o,V((math.cos(a)*r.uniform(.3,1),r.uniform(-1,.6),abs(math.sin(a))*1.2+.1))*sp*r.uniform(.5,1.2),V((r.uniform(-9,9),r.uniform(-9,9),r.uniform(-9,9)))))
+        o=tag('f',lambda:box(c,(.12+.3*r.random(),.1+.2*r.random(),.15+.35*r.random()),mt));a=r.random()*6.28;o['of']=(r.uniform(-1,1)*wide[0],0,r.uniform(-1,1)*wide[1]) if wide[0] else (0,0,0);L.append((o,V((math.cos(a)*r.uniform(.3,1),r.uniform(-1,.6),abs(math.sin(a))*1.2+.1))*sp*r.uniform(.5,1.2),V((r.uniform(-9,9),r.uniform(-9,9),r.uniform(-9,9)))))
     def go(t,u):
         t-=t0
         for o,v,w in L:
-            o.hide_render=t<=0;t2=max(0,t);k=(1-math.exp(-2.6*t2))/2.6;o.location=V(c)+v*k+V((0,0,-g*t2*t2));o.rotation_euler=tuple(a*k*1.4 for a in w)
+            o.hide_render=t<=0;t2=max(0,t);k=(1-math.exp(-2.6*t2))/2.6;o.location=V(c)+V(o['of'])+v*k+V((0,0,-g*t2*t2));o.rotation_euler=tuple(a*k*1.4 for a in w)
     ACT.append(go)
 def blocks(x,y,w,h,nx,nz,col,t0=0,seed=1,win=True,dirx=0,d=3,win_c='7fa8cf'): # a wall of blocks that falls
     r=random.Random(seed);L=[];bw_,bh=w/nx,h/nz;a=T('bk',col,True);b=flat('bw',lin(win_c))
@@ -291,3 +290,5 @@ def framepass(S,p,out,pct,sm):
 
 def tumble(c,th,px,pz=2.4,h=2.4): # turn over about the middle of the body, not the feet
     a=rad(th);z=rad(c.rot[2]);k=math.sin(a)*h;c.rot[0]=th;c.pos[0]=px-k*math.sin(z);c.pos[1]+=k*math.cos(z);c.pos[2]=pz-h*math.cos(a)
+
+exec(open('corex.py').read())
