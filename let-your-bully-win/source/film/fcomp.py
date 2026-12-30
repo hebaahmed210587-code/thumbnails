@@ -71,7 +71,7 @@ def chalk(im,kind,t,u):
     if kind in('roll','roll2'):
         cx,cy,rx,ry=(1230,520,330,330) if kind=='roll' else (960,600,560,330);a1=math.pi*(1.75 if kind=='roll' else 1.05);P=arc(cx,cy,rx,ry,math.pi if kind=='roll2' else -2.6,math.pi+a1-.05 if kind=='roll2' else -2.6+a1);cline(d,P,k,11)
         if k>=1: q=P[-1];p=P[-4];head(d,q,math.atan2(q[1]-p[1],q[0]-p[0]),60)
-        d.text((1560,190) if kind=='roll' else (960,170),'ROLL WITH IT',font=fnt('m',84),fill=CH,anchor='mm')
+        d.text((1560,190) if kind=='roll' else (1480,130),'ROLL WITH IT',font=fnt('m',84),fill=CH,anchor='mm')
     if kind=='break':
         x,y=1010,455;r=random.Random(5)
         if t>.35:
@@ -184,7 +184,7 @@ def card(id,i,N,t,u,DUR):
             for q,m in enumerate(n): y=260+q*122;d.text((110,y),f'{q+1}.',font=fnt('m',92),fill='#22182e',anchor='lm');d.text((300,y),m if m=='KRAG' else ['VORR','ISKA','THE TWINS','MORDANE','OSK','HALE','RUUN','SELKA','DROMM'][q],font=fnt('m',92),fill='#c0303a' if m=='KRAG' else '#22182e',anchor='lm')
             e=io((u-.45)/.25);y0=lerp(30,-620,io(u/.45));z=1+.35*e
             if u>.62: l=Image.new('RGBA',p.size);q=ImageDraw.Draw(l);cline(q,arc(410,1358,330,78,-1.4,5.2),min(1,(u-.62)/.15),13,(192,48,58));p.alpha_composite(l)
-            pr=p.resize((int(p.width*z),int(p.height*z)),Image.BICUBIC).rotate(2,Image.BICUBIC,expand=True);put(im,pr,((W-pr.width)/2+60*e,y0-330*e))
+            pr=p.resize((int(p.width*z),int(p.height*z)),Image.BICUBIC).rotate(2,Image.BICUBIC,expand=True);put(im,pr,((W-pr.width)/2+60*e,y0-570*e))
         g=np.zeros((H,W),'uint8');g[int(H*.84):]=(np.linspace(0,1,H-int(H*.84))[:,None]**.5*225).astype('uint8');over(im,(18,12,40),Image.fromarray(g));return post(im)
     if c=='board':
         im=still('N08',.9,DUR).filter(ImageFilter.GaussianBlur(18)).point(lambda v:int(v*.55));l=Image.new('RGBA',(1360,720));d=ImageDraw.Draw(l);d.rounded_rectangle((8,8,1352,712),44,fill='#1b2a24',outline='#e9d8b0',width=22);d.text((680,150),'YOU     BROCK',font=fnt('m',120),fill='white',anchor='mm');n=1000 if u<.55 else 1001;e=max(0,1-abs(u-.55)*12) if u>=.55 else 0;d.text((330,430),'0',font=fnt('m',int(300)),fill='#ffd84a',anchor='mm');d.text((900,430),f'{n:,}',font=fnt('m',int(230*(1+.25*e))),fill='#ffd84a',anchor='mm');z=1+.07*u;l=l.resize((int(1360*z),int(720*z)),Image.BICUBIC).rotate(-2,Image.BICUBIC,expand=True);put(im,l,((W-l.width)/2,(H-l.height)/2-50));return post(shake(im,14*e,i))
@@ -248,7 +248,7 @@ def comp2(id,i,N,DUR,raw=False):
         elif n=='blue': im=Image.fromarray(np.clip(np.asarray(im.convert('L').convert('RGB'),'float32')*np.array((.34,.48,.95))+np.array((14,22,60)),0,255).astype('uint8'))
         elif n=='chalk': chalk(im,a[0],t,u)
         elif n=='count': e_=max(0,1-t/.14);text(im,(W*.5,66),a[0],fnt('l',66),'white',9);text(im,(W*.5,170),f'LOSSES: {a[1]}',fnt('l',int(112*(1+.5*e_))),'#ffd84a',13,rot=-2)
-        elif n=='tries': e_=max(0,1-t/.14);text(im,(W*.5,96),a[0],fnt('l',int(112*(1+.4*e_))),'#ffd84a',13,rot=-2)
+        elif n=='tries': e_=max(0,1-t/.14);text(im,(W*(.5 if a[0]!='TRY 197' else .17),96 if a[0]!='TRY 197' else 130),a[0],fnt('l',int(112*(1+.4*e_))),'#ffd84a',13,rot=-2)
         elif n=='daycard':
             if t<1.25: e_=max(0,1-t/.16);text(im,(W*.5,H*.20),a[0],fnt('l',int(210*(1+.6*e_))),'#ffd84a',20,rot=-2)
         elif n=='spark':

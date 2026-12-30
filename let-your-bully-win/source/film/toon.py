@@ -104,7 +104,7 @@ KRAG=dict(style='krag',skin='b9714d',nose='96502f',hair='2b1c22',streak='ffffff'
 
 HERO=dict(HERO);KIDH=dict(HERO,arm=1.0)
 MOM=dict(style='mom',hairs='long',skin='efb088',nose='e08a66',hair='2a2136',streak='fff2dc',hood='3f8f86',hoodd='2b6a64',sleeve='3f8f86',pants='4a3f5e',cuff='6a5d80',shoe='c9705a',sx=.92,arm=.88)
-MOMC=dict(MOM,cast=1)
+MOMC=dict(MOM)
 DAD=dict(style='dad',hairs='short',stache=1,tie=1,skin='f0bd94',nose='dd9470',hair='b5481c',streak='ffffff',hood='454b66',hoodd='2e3350',sleeve='454b66',pants='2e3350',cuff='2e3350',shoe='3a2a22',arm=1.15,sx=1.22)
 BOY=dict(style='boy',hairs='short',letter=1,mask=1,skin='c98a5e',nose='b26c48',hair='3a2418',streak='ffffff',hood='d8262f',hoodd='941521',sleeve='fff1dc',pants='3d4663',cuff='59638a',shoe='ffffff')
 def STU(i):

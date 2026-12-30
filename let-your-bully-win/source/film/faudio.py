@@ -107,4 +107,13 @@ env=np.pad(env,(0,N-len(env)));du=1-.55*np.clip(env/.03,0,1);c=np.cumsum(np.pad(
 mix[int(20*SR):]*=1
 t=np.arange(N)/SR
 sfx=mix*(1-.38*np.clip(env/.03,0,1))[:,None];o=sfx*.55+(mus*du*.17)[:,None]+(vo*2.6)[:,None];o*=np.minimum(1,(D-t)/.5)[:,None]
-o=np.nan_to_num(o).astype('float32');p1=subprocess.run(['ffmpeg','-hide_banner','-f','f32le','-ar',str(SR),'-ac','2','-i','-','-af','acompressor=threshold=-14dB:ratio=3:attack=8:release=160,loudnorm=I=-14:TP=-1.5:LRA=11','-ar','48000','-y','mix.wav'],input=o.tobytes(),capture_output=True);print(p1.stderr[-300:].decode(),abs(o).max(),D)
+o=np.nan_to_num(o).astype('float32')
+def ff(af,out):
+    return subprocess.run(['ffmpeg','-hide_banner','-f','f32le','-ar',str(SR),'-ac','2','-i','-','-af',af]+out,input=o.tobytes(),capture_output=True).stderr.decode()
+import re
+rm=filt(np.random.default_rng(5).standard_normal(N),60,900);rm=rm/np.sqrt((rm**2).mean())*10**(-44/20);o=o+np.stack([rm,np.roll(rm,4801)],1).astype('float32')
+C='acompressor=threshold=-14dB:ratio=3:attack=8:release=160'
+L=lambda r:float(re.findall(r'I:\s+(-?[\d.]+) LUFS',r)[-1])
+g=0
+for _ in range(3): g+=-14-L(ff(f'{C},volume={g}dB,alimiter=limit=.80:attack=4:release=80:level=0,ebur128',['-f','null','-']))
+ff(f'{C},volume={g}dB,alimiter=limit=.80:attack=4:release=80:level=0',['-ar','48000','-y','mix.wav']);print('gain',g,D)

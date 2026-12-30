@@ -107,7 +107,7 @@ S('B10','n19.3',((.1,-.61,16),(.1,-.6,0),34,-46),b,(1.12,1.0,.5,.5),[('count','Y
 def b(): kitchen();C('mom','givef','worry',1.55,0,-70,s=1.0,hr=(4,0,0));C('hero','stand','bored',-1.35,0,64)
 S('B11','n20.1',((.1,-11.5,5.4),(.1,0,5.0),40,0),b,(1.0,1.12,.45,.4))
 def b(): kitchen();C('hero','stand','calm2',0,0,6,m=lambda c,t,u:c.h.__setitem__(2,c.h[2]+lerp(-26,22,io(u))))
-S('B12','n20.2',clo(0,-3),b,(1.0,1.1,.5,.5),[('spark',.62,.42)])
+S('B12','n20.2',clo(0,-3),b,(1.0,1.1,.5,.5),[('spark',.24,.45)])
 def b(): kitchen();C('momc','stand','worry',0,0,-16,hr=(8,0,-5))
 S('B13','n21.1',clo(0,2,5.8),b,(1.0,1.12,.5,.45))
 def b():
@@ -244,9 +244,9 @@ S('F10','n48.2',full(0,3,3.8,14),b,(1.0,1.08,.5,.6),[('shakeat',.6,16),('tries',
 def b(): bfail('shock',False)
 S('F11','n48.3',full(0,-4,3.6,13),b,(1.0,1.08,.5,.6),[('shakeat',.6,22),('tries','TRY 41'),('whip',1)],st=1,blur=1.5)
 def b(): bfail('scared',True,.6)
-S('F12','n48.3@.5',full(.4,5,3.8,15),b,(1.0,1.08,.5,.6),[('shakeat',.6,18),('tries','TRY 112'),('whip',-1)],st=1,blur=1.5)
+S('F12','n48.3@.85',full(.4,5,3.8,15),b,(1.0,1.08,.5,.6),[('shakeat',.6,18),('tries','TRY 112'),('whip',-1)],st=1,blur=1.5)
 def rollm(c,t,u):
-    k=io(u/.62);tumble(c,360*k,lerp(-3.6,1.4,k),2.4+1.0*math.sin(3.14*k))
+    k=io(u/.62);tumble(c,360*k,lerp(-3.6,1.4,k),2.4+1.7*math.sin(3.14*k)-1.0*io((u-.12)/.5))
 def droof(): roof(DAWN,'ffc08a',.12,('b06a7a','c97f7a','a8607e'))
 def b(): droof();mat_(0);C('brock','ouch','focus',0,0,84,sh=False,sw=[(.12,'crouch','focus'),(.80,'crouch','shock')],m=rollm)
 S('F13','n49.1',full(0,0,3.8,15),b,(1.0,1.1,.6,.55),[('chalk','roll2'),('tries','TRY 197')],st=1,blur=1.5)
@@ -457,7 +457,7 @@ def b():
 S('K15','n87.2',((-.4,-21,4.4),(0,0,6.0),34,-4),b,(1.0,1.12,.55,.45),[('lines',.64),('shake',5)],blur=1.5)
 def b():
     arena_();C('momc','beg','shock',0,0,0,sw=[(.55,'beg','scared')])
-    for i,x in enumerate((-5.2,-2.7,2.7,5.2)): C('stu','ouch','shock' if i%2 else 'scared',x,1.0,0,seed=i+1)
+    for i,x in enumerate((-5.2,-2.7,2.7,5.2)): C('stu','beg','shock' if i%2 else 'scared',x,1.0,0,seed=i+1)
 S('K16','n88.1',((0,-12.5,5.4),(0,0,5.4),40,0),b,(1.0,1.26,.5,.42),[('shadowgrow',),('lines',.6)],blur=3)
 # ================= 13 Brock
 def b():
