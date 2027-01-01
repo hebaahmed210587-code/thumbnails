@@ -43,21 +43,48 @@ function carton(w, h, d, c, top = c) {   // علبة كرتون: الرسمة ق
   const f = at(art(new T.PlaneGeometry(w, h)), 0, h / 2, d / 2 + .06), b = at(art(new T.PlaneGeometry(w, h)), 0, h / 2, -d / 2 - .06, 0, Math.PI);
   return [cube(w, h, d, dark(c, .86), 0, h / 2), cube(w, .3, d, light(top, .15), 0, h), f, b];
 }
-// كيس منفوخ باللحامين فوق وتحت
+// كيس منفوخ باللحامين فوق وتحت، وتجعيد طالع من اللحام
 function pillow(w, h, d, side) {
-  const N = 10, M = 12, out = [];
+  const N = 10, M = 14, out = [];
   for (const s of [1, -1]) {
-    const g = new T.PlaneGeometry(w, h, N, M), p = g.attributes.position;
+    const g = new T.PlaneGeometry(w, h, side ? M : N, side ? N : M), p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i) / w * 2, y = p.getY(i) / h * 2, ax = Math.abs(side ? y : x), ay = Math.abs(side ? x : y);
-      const seal = ay > .88, k = seal ? 0 : Math.pow(1 - ax * ax, .55) * Math.pow(1 - Math.pow(ay / .9, 4), .6);
-      const wr = seal ? 0 : Math.sin(x * 9 + y * 5) * .5 * k;
-      p.setZ(i, d / 2 * (k || 0) + .25 + wr); const pinch = 1 - .07 * Math.pow(1 - ay, .5);
-      if (side) p.setY(i, p.getY(i) * pinch); else p.setX(i, p.getX(i) * pinch);
+      const x = p.getX(i) / w * 2, y = p.getY(i) / h * 2, a = side ? y : x, b = side ? x : y, ax = Math.abs(a), ay = Math.abs(b), seal = ay > .9;
+      const k = seal ? 0 : Math.pow(1 - Math.pow(ax, 2.6), .55) * Math.pow(1 - Math.pow(ay / .92, 5), .55) * (side ? 1 : 1 - .1 * b), near = Math.max(0, ay - .42) / .5;
+      p.setZ(i, d / 2 * k + .25 + (seal ? Math.sin(a * 16) * .25 : Math.sin(a * 15 + s) * .75 * near * k + Math.sin(a * 4 + b * 5) * .4 * k));
+      const pinch = 1 - .1 * Math.pow(Math.max(0, 1 - ay), .6) * (ax > .5 ? 1 : .6); if (side) p.setY(i, p.getY(i) * pinch); else p.setX(i, p.getX(i) * pinch);
     }
     g.computeVertexNormals(); if (s < 0) g.rotateY(Math.PI); out.push(art(g).translate(0, h / 2, 0));
   }
   return out;
+}
+// كيس واقف زي كيس الرز والسكر: مليان من تحت ومقفول ومطوي من فوق
+function sack(w, h, d, c) {
+  const N = 10, M = 11, out = [];
+  for (const s of [1, -1]) {
+    const g = new T.PlaneGeometry(w, h, N, M), p = g.attributes.position, uv = g.attributes.uv;
+    for (let i = 0; i < p.count; i++) {
+      const u = p.getX(i) / w * 2, a = Math.sign(u) * (1 - Math.pow(1 - Math.abs(u), 1.9)), t = p.getY(i) / h + .5, ax = Math.abs(a);
+      const side = Math.pow(Math.max(0, 1 - Math.pow(ax, 9)), .5), up = t > .9 ? 0 : t > .7 ? Math.pow(Math.cos((t - .7) / .2 * Math.PI / 2), .7) : t < .08 ? .86 + t * 1.75 : 1;
+      p.setX(i, a * w / 2 * (1 - .05 * Math.sin(t * Math.PI))); uv.setX(i, (a + 1) / 2);
+      p.setZ(i, d / 2 * side * up + .2 + (t > .55 && t < .9 ? Math.sin(a * 13) * .6 * side * up : Math.sin(a * 3 + t * 7) * .3 * side * up));
+    }
+    g.computeVertexNormals(); if (s < 0) g.rotateY(Math.PI); out.push(art(g).translate(0, h / 2, 0));
+  }
+  out.push(cube(w * .96, 2.2, 1.8, dark(c, .8), 0, h - 1.4)); return out;
+}
+// لمعة وتجعيد مطبوعين على الكيس عشان يبان نايلون مش ورق
+function foil(x, W, H, name, side, soft) {
+  let a = hash(name) % 9973 + 1; const r = () => (a = (a * 16807 + 11) % 2147483647) / 2147483647, L = side ? W : H, B = side ? H : W;
+  x.save(); if (side) { x.translate(W, 0); x.rotate(Math.PI / 2); }          // من هنا الكيس كأنه واقف: B عرض و L طول
+  const e = x.createLinearGradient(0, 0, B, 0); for (const [t, c] of [[0, "rgba(0,0,0,.34)"], [.1, "rgba(0,0,0,.08)"], [.2, "rgba(255,255,255,.3)"], [.3, "rgba(255,255,255,0)"], [.78, "rgba(0,0,0,0)"], [1, "rgba(0,0,0,.36)"]]) e.addColorStop(t, c); x.globalAlpha = soft ? .6 : 1; x.fillStyle = e; x.fillRect(0, 0, B, L);
+  for (const end of soft ? [0] : [0, 1]) for (let i = 0; i < 15; i++) {
+    const x0 = (i + r() * .8) / 15 * B, len = L * (.1 + r() * .15), y0 = end ? L * .93 : L * .07, y1 = end ? y0 - len : y0 + len, x1 = x0 + (B / 2 - x0) * .12 + (r() - .5) * 12, w = 2 + r() * 5;
+    for (const [c, o] of [["rgba(0,0,0,.2)", 0], ["rgba(255,255,255,.42)", w * .8]]) { x.fillStyle = c; x.beginPath(); x.moveTo(x0 - w / 2 + o, y0); x.lineTo(x0 + w / 2 + o, y0); x.lineTo(x1 + o, y1); x.fill(); }
+  }
+  x.globalAlpha = 1;
+  for (const y0 of soft ? [0] : [0, L * .93]) { x.fillStyle = "rgba(255,255,255,.22)"; x.fillRect(0, y0, B, L * .07); x.fillStyle = "rgba(0,0,0,.2)"; for (let i = 0; i < B; i += 6) x.fillRect(i, y0, 2.4, L * .07); x.fillRect(0, y0 ? y0 : L * .07, B, 2); }
+  x.restore();
 }
 
 /* ---------- أشكال التغليف: [عرض، طول، عمق، الهندسة] ---------- */
@@ -73,12 +100,13 @@ const SHAPES = {
   blister: [24, 41, 5, c => carton(24, 41, 2.5, c)],
   tissue: [36, 18, 19, c => [carton(36, 16, 19, c), at(paint(new T.ConeGeometry(7, 9, 5), "#ffffff"), 0, 19, 0), at(paint(new T.ConeGeometry(4, 7, 4), "#eef4f8"), 3, 19, 1, 0, 0, -.5)]],
   carton: [21, 44, 15, (c, k) => [carton(21, 32, 15, c), at(paint(new T.CylinderGeometry(1.2, 10.6, 9, 4, 1), dark(c, .93)), 0, 36.5, 0, 0, Math.PI / 4, 0, [1.4, 1, 1]), cube(20, 4, 1.5, c, 0, 42), cyl(3, 3, 3, k, 4, 37, 5, .9)]],
-  bag: [34, 44, 15, () => pillow(34, 44, 15)],
-  bigbag: [42, 46, 20, () => pillow(42, 46, 20)],
+  bag: [34, 44, 19, () => pillow(34, 44, 19)],
+  sack: [28, 40, 17, c => sack(28, 40, 17, c)],
+  bigbag: [42, 46, 24, () => pillow(42, 46, 24)],
   loaf: [40, 28, 24, c => [pillow(38, 27, 24, true), cube(1, 20, 9, c, 20, 13)]],
-  flow: [40, 19, 11, () => pillow(40, 19, 11, true)],
+  flow: [40, 19, 12, () => pillow(40, 19, 12, true)],
   bar: [40, 13, 7, () => pillow(40, 13, 7, true)],
-  icepack: [22, 46, 9, () => pillow(22, 46, 9)],
+  icepack: [22, 46, 11, () => pillow(22, 46, 11)],
   can: [20, 27, 20, () => [wrap(10, 10, 1.5, 25.5), cyl(10.3, 10.3, 1.6, "#cfd6da", 0, 1), cyl(10.3, 10.3, 1.6, "#cfd6da", 0, 26), cyl(8.8, 8.8, .5, "#eef1f3", 0, 26.9)]],
   short: [26, 13, 26, (c, k) => [wrap(12.7, 12.7, 1, 11), cyl(13, 13, 1.4, "#cfd6da", 0, .8), cyl(13, 13, 1.4, "#cfd6da", 0, 11.6), cyl(11.4, 11.4, .4, c, 0, 12.4)]],
   tubecan: [17, 45, 17, (c, k) => [wrap(8.2, 8.2, 1, 41), cyl(8.5, 8.5, 1.4, "#cfd6da", 0, .8), cyl(8.7, 8.7, 4, light(c, .6), 0, 43)]],
@@ -128,18 +156,17 @@ function label(name, img) {
   else if (v === 1) { x.beginPath(); x.ellipse(W / 2, H * 1.02, W * .72, H * .4, 0, 0, 7); x.fill(); }
   else { x.beginPath(); x.moveTo(W, H * .5); x.lineTo(W, H); x.lineTo(0, H); x.lineTo(0, H * .86); x.fill(); }
   x.globalAlpha = 1;
-  if (shape === "bag" || shape === "bigbag" || shape === "icepack") { x.fillStyle = "rgba(255,255,255,.3)"; for (const y0 of [0, H * .94]) for (let i = 0; i < 32; i++) x.fillRect(i * 8, y0, 3, H * .06); }
-  if (shape === "flow" || shape === "bar") { x.fillStyle = "rgba(255,255,255,.3)"; for (const x0 of [0, W * .94]) for (let i = 0; i < 14; i++) x.fillRect(x0, i * H / 14, W * .06, 2.5); }
   if (wide) {
     const s = Math.min(H * .96, 120); if (img) x.drawImage(img, 14, (H - s) / 2, s, s);
     word(x, brand, img ? 128 + s / 2 - 4 : 128, H / 2 + 4, img ? 222 - s : 220, Math.min(H * .72, 92), ink, lum(ink) > .5 ? dark(c1, .55) : "#ffffff");
   } else {
-    const s = Math.min(W * .74, H * .5), y = round ? .3 : .25;
+    const s = Math.min(W * .74, H * .5), y = round ? .3 : .27;
     if (img) { if (v !== 2) { x.fillStyle = "rgba(255,255,255,.88)"; x.beginPath(); x.arc(128, H * .66, s * .52, 0, 7); x.fill(); } x.drawImage(img, 128 - s / 2, H * .66 - s / 2, s, s); }
     else word(x, "★", 128, H * .74, 90, 60, ink);
-    word(x, brand, 128, H * y, round ? 200 : 226, Math.min(88, H * .3), ink, lum(ink) > .5 ? dark(c1, .5) : "#ffffff", v === 2 ? -.1 : 0);
+    word(x, brand, 128, H * y, round ? 200 : ["bag", "sack", "bigbag", "icepack"].includes(shape) ? 186 : 226, Math.min(88, H * .3), ink, lum(ink) > .5 ? dark(c1, .5) : "#ffffff", v === 2 ? -.1 : 0);
     if (sub && H > 250) { x.fillStyle = dark(c1, .7); x.globalAlpha = .85; x.fillRect(40, H - 46, 176, 36); x.globalAlpha = 1; word(x, sub, 128, H - 26, 160, 30, "#fff"); }
   }
+  if (["bag", "bigbag", "icepack", "sack"].includes(shape)) foil(x, W, H, name, false, shape === "sack"); else if (shape === "flow" || shape === "bar") foil(x, W, H, name, true);
   x.restore(); return c;
 }
 const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -147,9 +174,26 @@ const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
 /* ---------- الحاجات السايبة ---------- */
 const LEAF = "#3d9a4b", DLEAF = "#2a7536";
 const fruit = (r, c, stem = "#6b4426") => [spin([[0, -r * .8], [r * .6, -r * .85], [r, -r * .1], [r * .85, r * .6], [r * .35, r * .82], [0, r * .6]], c, 0, r * .85), cyl(.6, .6, 4, stem, 0, r * 1.7)];
-const leafyBunch = (c, n = 9, h = 20) => Array.from({ length: n }, (_, i) => { const a = i * 2.4, r = 2 + i * .9; return [cyl(.7, .9, h, light(c, .35), Math.cos(a) * r * .5, h / 2, Math.sin(a) * r * .5, Math.sin(a) * .25, 0, -Math.cos(a) * .25, 5), ball(5, i % 2 ? c : dark(c, .85), Math.cos(a) * r, h + (i % 3) * 3, Math.sin(a) * r, [1, .7, 1], 0, 6)]; });
+// ورقة مدبّبة مطوية على العرق، من الوشين. الطرف ناحية ‎+x
+function leaf(len, wid, c, x, y, z, ry, tilt) {
+  const e = [[0, 0], [.18, .62], [.42, 1], [.7, .72], [1, 0]], pos = [], V = (k, s) => [e[k][0] * len, Math.sin(e[k][0] * 2.6) * len * .12 + (s ? e[k][1] * wid * .22 : 0), s * e[k][1] * wid / 2];
+  for (const s of [1, -1]) for (let k = 0; k < 4; k++) { const a = V(k, 0), b = V(k, s), d = V(k + 1, s), f = V(k + 1, 0); for (const t of [[a, b, d], [a, d, f]]) { if (t[0] === t[1] || (k === 0 && t[1] === b) || (k === 3 && t[2] === f)) continue; pos.push(...(s > 0 ? t : [t[0], t[2], t[1]]).flat()); pos.push(...(s > 0 ? [t[0], t[2], t[1]] : t).flat()); } }
+  const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.computeVertexNormals();
+  return at(paint(g, c), x, y, z, 0, ry, tilt);
+}
+// حزمة أعواد مربوطة من تحت، وعلى كل عود أزواج ورق قصاد بعض زي النعناع الحقيقي
+function sprigs(c, o) {
+  const out = [], tints = [c, dark(c, .82), light(c, .16), dark(c, .92)];
+  for (let i = 0; i < o.n; i++) {
+    const a = i * 2.4, r = Math.sqrt((i + .4) / o.n), lean = .1 + r * o.open, H = o.h * (1 - r * .18 - (i % 3) * .04), X = Math.cos(a), Z = Math.sin(a), on = t => [X * (1 + Math.sin(lean) * H * t), H * t * Math.cos(lean), Z * (1 + Math.sin(lean) * H * t)];
+    const [mx, my, mz] = on(.5); out.push(at(paint(new T.CylinderGeometry(.35, .5, H, 4), o.stem), mx, my, mz, Z * lean, 0, -X * lean));
+    for (let k = 0; k < o.pairs; k++) { const t = o.from + (1 - o.from) * k / o.pairs, [x, y, z] = on(t), q = a + k * 1.57 + i, L = o.leaf * (1 - .32 * t); for (const d of [0, Math.PI]) out.push(leaf(L, L * o.fat, tints[(i + k) % 4], x, y, z, q + d, .25 + t * .45)); }
+    const [x, y, z] = on(1); for (let d = 0; d < 4; d++) out.push(leaf(o.leaf * .6, o.leaf * .6 * o.fat, tints[(d + 2) % 4], x, y, z, a + d * 1.57, .8));
+  }
+  return out;
+}
 const LOOSE = {
-  mint: [20, 28, 20, () => [leafyBunch("#3fa04e"), cyl(4, 4, 3, "#d93a28", 0, 7)]],
+  mint: [20, 28, 20, () => [sprigs("#3c9a45", { n: 9, h: 25, open: .3, pairs: 5, from: .36, leaf: 7.2, fat: .62, stem: "#6f8f4a" }), cyl(2.9, 2.9, 2, "#d93a28", 0, 6.5)]],
   eggs: [38, 14, 26, () => [cube(38, 5, 26, "#b9a58e", 0, 2.5), ...[-12, 0, 12].flatMap(x => [-7, 6].map(z => ball(5.6, (x + z) % 2 ? "#f2d4b2" : "#e9bf95", x, 8, z, [1, 1.25, 1])))]],
   baladi: [32, 8, 32, () => [spin([[0, 0], [14, .8], [16, 2.6], [13, 5], [0, 6]], "#d9a35f"), ball(5, "#b87a3a", 4, 4.3, 3, [1, .3, 1]), ball(4, "#f0cf9a", -5, 4.5, -3, [1, .3, 1])]],
   fino: [40, 12, 14, () => [at(paint(new T.CapsuleGeometry(6, 26, 4, 10), "#dd9a48"), 0, 6, 0, 0, 0, Math.PI / 2, [1, 1, 1.05]), cube(22, 1.6, 3, "#f7dca6", 0, 11.2, 0)]],
@@ -164,7 +208,7 @@ const LOOSE = {
   eggplant: [19, 30, 18, () => [spin([[0, 0], [5, .8], [8.6, 7], [7.4, 15], [4.4, 23], [0, 26]], "#3a1a4f"), at(paint(new T.ConeGeometry(5.5, 6, 6), LEAF), 0, 25), cyl(1, 1.2, 5, LEAF, 0, 29)]],
   cabbage: [28, 24, 28, () => [ball(12.5, "#a6d27a", 0, 12), ...[0, 1, 2, 3, 4, 5].map(i => ball(9, i % 2 ? "#7fb955" : "#8fc763", Math.cos(i * 1.05) * 6, 8.5, Math.sin(i * 1.05) * 6, [1, 1, 1]))]],
   lettuce: [20, 32, 20, () => [0, 1, 2, 3, 4, 5, 6].map(i => at(ball(6, i % 2 ? "#78bd46" : "#9ad45f", 0, 0, 0, [.9, 2.2, .45]), Math.cos(i * .9) * 4, 15, Math.sin(i * .9) * 4, 0, Math.PI / 2 - i * .9, 0)).concat(ball(5, "#cfeaa0", 0, 20, 0, [1, 2, 1]))],
-  greens: [22, 30, 20, () => [leafyBunch("#2f8a3c", 12, 20), cyl(4.4, 4.4, 3, "#e9c05a", 0, 8)]],
+  greens: [22, 30, 20, () => [sprigs("#2f8436", { n: 10, h: 27, open: .32, pairs: 4, from: .4, leaf: 10, fat: .46, stem: "#9a5a4a" }), cyl(3.2, 3.2, 2.2, "#e9c05a", 0, 7)]],
   okra: [22, 8, 12, () => [[-4, 0], [0, 3], [4, -1]].map(([z, r]) => [at(paint(new T.ConeGeometry(2.6, 18, 5), "#6fae3c"), r, 3, z, 0, 0, Math.PI / 2), cyl(2.2, 2.8, 2, "#4e8a2c", r - 9, 3, z, 0, 0, Math.PI / 2)])],
   apple: [18, 19, 18, () => [fruit(9, "#d3202a"), at(ball(3, LEAF, 0, 0, 0, [1.5, .3, .8]), 3.5, 17, 0, 0, 0, .4)]],
   banana: [32, 15, 15, () => [-.32, 0, .32].map((t, k) => at(join([ring(15, 3, "#ffd62e", 0, 0, 0, 0, 0, Math.PI * 1.15, 2.2), ball(2, "#5b3a12", 15 * Math.cos(Math.PI * 1.15), 15 * Math.sin(Math.PI * 1.15), 0)]), 0, 18, k * 4 - 4, t))],

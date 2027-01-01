@@ -35,45 +35,63 @@ function board(text, w, h, bg, fg = "#fff", border) {   // يافطة مكتوب
 }
 
 /* ---------- وحدات العرض ---------- */
-const CARD = "#f6f8f9";
-// بيرجع مكان كل صنف من الستة: [س، ارتفاع، ع، ميل، نوع الرصّ]
+// الرفوف والتلاجات الواقفة 4 أدوار: كل صنف واخد دورين فوق بعض. الفريزر واللحوم والخضار واطيين وبتبصّ فيهم من فوق.
+const TIER = [120, 83, 46, 9], PITCH = 37, HEAD = 157;
+const tall = s => ["shelf", "fridge"].includes(FIXTURES[s.name] || "shelf");
+const pairOf = depth => i => [216 - 84 * (i % 3), i < 3 ? TIER[0] : TIER[2], 83, 0, "tiers", depth];
+const pairTags = i => (i < 3 ? [0, 1] : [2, 3]).map(t => [TIER[t] - 4.2, 107.2, -.12]);
 const spots = (top, low) => i => [216 - 84 * (i % 3), ...(i < 3 ? top : low)];
+const head = (c, z, d) => [cube(264, 25, d, c, 132, HEAD + 12.5, z), cube(264, 2, d + 1, "#ffd23a", 132, HEAD + 1, z), cube(264, 2, d + 1, "#ffd23a", 132, HEAD + 24, z)];
+const backWall = (c, from, tint) => [cube(264, HEAD - from, 5, tint, 132, (HEAD + from) / 2, 3), cube(5, HEAD - from, 9, "#aeb9c0", 3, (HEAD + from) / 2, 5), cube(5, HEAD - from, 9, "#aeb9c0", 261, (HEAD + from) / 2, 5), ...head(c, 6, 10)];
 const FIX = {
   shelf(c) {
-    const wood = "#b97a3c", g = [cube(264, 124, 4, M.light(c, .72), 132, 62, 2), cube(5, 124, 60, wood, 2, 62, 30), cube(5, 124, 60, wood, 262, 62, 30), cube(264, 12, 110, wood, 132, 6, 55), cube(264, 2, 110, "#e9c48e", 132, 12.5, 55), cube(260, 4, 58, "#e9c48e", 132, 67, 31),
-      cube(264, 13, 2, M.light(wood, .15), 132, 65, 61), cube(264, 13, 2, M.light(wood, .15), 132, 6.5, 111), cube(260, 3, 30, c, 132, 124, 16)];
-    return { parts: g, slot: spots([69, 31, 0, "stand", 50], [13.6, 85, 0, "stand", 46]), tag: i => i < 3 ? [65, 62.4, -.55] : [7, 112.4, -.55], top: 126 };
+    const wood = "#a9692d", pale = M.light(c, .84), g = [cube(256, 150, 4, pale, 132, 82, 58), cube(5, HEAD, 108, wood, 2.5, HEAD / 2, 54), cube(5, HEAD, 108, wood, 261.5, HEAD / 2, 54), cube(5.6, HEAD, 3, M.light(wood, .25), 2.5, HEAD / 2, 108), cube(5.6, HEAD, 3, M.light(wood, .25), 261.5, HEAD / 2, 108), cube(254, 8, 104, "#5b3a1c", 132, 4, 52), ...head(c, 82, 52)];
+    // خروم ضهر الرف الحديد، وضل تحت كل دور
+    for (const x of [48, 132, 216]) for (const d of [-41.5, 41.5]) if (x + d > 8 && x + d < 256) g.push(cube(1.6, 146, .6, M.dark(pale, .8), x + d, 82, 60.3));
+    TIER.forEach((y, k) => { g.push(cube(254, 2, 46, "#f3eadb", 132, y - 1, 83), cube(254, 9.5, 1.4, c, 132, y - 4.4, 106)); if (k) g.push(cube(254, 5, .6, M.dark(pale, .78), 132, y + PITCH - 4.5, 60.5)); });
+    g.push(cube(254, 5, .6, M.dark(pale, .78), 132, HEAD - 3, 60.5), cube(246, 1.6, 5, "#ffffff", 132, HEAD - 1, 100));
+    return { parts: g, slot: pairOf(44), tags: pairTags, sign: 108.8 };
   },
-  fridge(c) {
-    const st = "#dfe6ea", g = [cube(264, 134, 4, "#f4fafc", 132, 67, 2), cube(6, 134, 108, st, 3, 67, 54), cube(6, 134, 108, st, 261, 67, 54), cube(264, 12, 110, "#3d4a52", 132, 6, 55), cube(252, 2, 108, "#f7fbfd", 132, 12.5, 55), cube(252, 3, 58, "#eef5f8", 132, 67, 31), cube(264, 12, 60, st, 132, 130, 30),
-      cube(252, 2, 3, "#9fe4ff", 132, 64.6, 59), ...[0, 88, 176, 264].map(x => cube(3.4, 128, 3.4, "#aeb9c0", Math.min(262, Math.max(2, x)), 70, 86, -.44)), ...[80, 168, 256].map(x => cube(2.4, 34, 3, "#5d6b74", x - 2, 62, 95, -.44))];
-    const see = []; for (const x of [44, 132, 220]) { const d = new T.Mesh(new T.PlaneGeometry(84, 132), glass(.13)); d.position.set(x, 70, 86); d.rotation.x = -.44; d.renderOrder = 4; see.push(d); const s = new T.Mesh(new T.PlaneGeometry(7, 110), new T.MeshBasicMaterial({ color: "#fff", transparent: true, opacity: .2, depthWrite: false })); s.position.set(x - 24, 70, 87); s.rotation.set(-.44, 0, .16); s.renderOrder = 5; see.push(s); }
-    return { parts: g, extra: see, slot: spots([69, 31, 0, "stand", 50], [13.6, 84, 0, "stand", 46]), tag: i => i < 3 ? [62, 62.4, -.55] : [7, 112.4, -.55], top: 136 };
+  fridge(c) {                        // تلاجة عرض واقفة: 3 أبواب إزاز وإضاءة بيضا
+    const st = "#dfe6ea", ink = "#2b343a", g = [cube(256, 150, 4, "#f2fafd", 132, 82, 58), cube(6, HEAD, 108, st, 3, HEAD / 2, 54), cube(6, HEAD, 108, st, 261, HEAD / 2, 54), cube(264, 8, 108, ink, 132, 4, 54), ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => cube(15, 1.4, .8, "#55636b", 22 + i * 20, 4, 108.4)), ...head(c, 82, 56)];
+    TIER.forEach((y, k) => { g.push(cube(252, 1.4, 44, "#e4f1f6", 132, y - .8, 82), cube(252, 9.5, 1, "#ffffff", 132, y - 4.4, 105.4)); if (k) g.push(cube(252, 2, 2, "#ffffff", 132, y + PITCH - 3.4, 100)); });
+    for (const x of [7, 90, 174, 257]) g.push(cube(4, 148, 3, ink, x, 83, 110)); for (const y of [9.6, 155.6]) g.push(cube(252, 3, 3, ink, 132, y, 110)); for (const x of [84, 168, 251]) g.push(cube(2.6, 40, 2.6, "#c3ccd2", x - 2, 84, 114), cube(2, 2, 5, "#c3ccd2", x - 2, 66, 112), cube(2, 2, 5, "#c3ccd2", x - 2, 102, 112));
+    const lit = new T.Mesh(join([7, 90, 174, 257].map(x => cube(1.6, 140, 1.6, "#ffffff", x, 82, 103))), new T.MeshBasicMaterial({ color: "#f4fdff" })), see = [lit];
+    for (const x of [48.5, 132, 215.5]) { const d = new T.Mesh(new T.PlaneGeometry(80, 143), glass(.07)); d.position.set(x, 82.6, 110); d.renderOrder = 7; see.push(d); for (const [dx, w, o] of [[-14, 9, .1], [-2, 3, .12]]) { const k = new T.Mesh(new T.PlaneGeometry(w, 130), new T.MeshBasicMaterial({ color: "#fff", transparent: true, opacity: o, depthWrite: false })); k.position.set(x + dx, 82.6, 110.5); k.rotation.z = -.22; k.renderOrder = 8; see.push(k); } }
+    return { parts: g, extra: see, slot: pairOf(42), tags: pairTags, sign: 110.8 };
   },
-  freezer(c) {                       // فريزر آيس كريم: بيتفتح من فوق بإزاز بيتزحلق
-    const w = "#ffffff", g = [cube(264, 54, 6, w, 132, 29, 3), cube(264, 48, 6, w, 132, 26, 107), cube(6, 52, 110, w, 3, 27, 55), cube(6, 52, 110, w, 261, 27, 55), cube(264, 5, 104, "#33424b", 132, 2.5, 55), cube(252, 2, 98, "#cfeefb", 132, 14, 55), cube(2, 32, 98, "#b9dcea", 90, 30, 55), cube(2, 32, 98, "#b9dcea", 174, 30, 55), cube(252, 32, 2, "#b9dcea", 132, 30, 56),
-      cube(266, 4, 8, "#3d4a52", 132, 56, 4), cube(266, 4, 8, "#3d4a52", 132, 50, 107), cube(8, 4, 106, "#3d4a52", 3, 54, 55), cube(8, 4, 106, "#3d4a52", 261, 54, 55), cube(262, 15, 1, c, 132, 20, 110.6), cube(262, 3, 1.2, "#9fe4ff", 132, 32, 110.6), ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => ball(2.2, "#ffffff", 20 + i * 32, 52, 7, [2.4, .6, 1], 0, 6)),
-      cube(4, 62, 4, "#aeb9c0", 6, 86, 4), cube(4, 62, 4, "#aeb9c0", 258, 86, 4)];
-    const lids = [0, 1].map(i => { const l = new T.Group(), p = new T.Mesh(new T.PlaneGeometry(130, 104), glass(.2)); p.rotation.x = -Math.PI / 2 + .04; p.renderOrder = 4; const s = new T.Mesh(new T.PlaneGeometry(10, 92), new T.MeshBasicMaterial({ color: "#fff", transparent: true, opacity: .3, depthWrite: false })); s.rotation.set(-Math.PI / 2 + .04, 0, .3); s.position.set(-30, .4, 0); s.renderOrder = 5; l.add(p, s, mesh([cube(130, 2, 3, "#7f8d96", 0, .5, 51, .04), cube(130, 2, 3, "#7f8d96", 0, 2, -51, .04), cube(3, 2, 104, "#7f8d96", 64, .6, 0, .04), cube(3, 2, 104, "#7f8d96", -64, .6, 0, .04), cube(4, 3, 26, "#d93a28", i ? -58 : 58, 3, 20)])); l.position.set(i ? 196 : 68, 57 + i * 2.5, 55); return l; });
-    return { parts: g, extra: lids, lids, slot: spots([16, 32, -.95, "lean", 40], [16, 82, -.95, "lean", 40]), tag: i => i < 3 ? [64, 7, -.75] : [42, 112, -.45], top: 112, sign: 4 };
+  freezer(c) {                       // فريزر صندوق: غطاه الإزاز بيترفع لورا لما تقرّب
+    const w = "#ffffff", ice = "#d8f1fb", g = [cube(264, 46, 7, w, 132, 29, 106), cube(264, 46, 6, w, 132, 29, 9), cube(7, 46, 106, w, 3.5, 29, 56), cube(7, 46, 106, w, 260.5, 29, 56), cube(258, 6, 100, "#33424b", 132, 3, 54), cube(250, 2, 94, ice, 132, 20, 56), cube(2, 30, 94, "#b9dcea", 90, 35, 56), cube(2, 30, 94, "#b9dcea", 174, 30, 56), cube(250, 30, 2, "#b9dcea", 132, 33, 58),
+      cube(266, 4, 9, "#4a5860", 132, 53, 106), cube(266, 4, 9, "#4a5860", 132, 53, 9), cube(9, 4, 106, "#4a5860", 3.5, 53, 56), cube(9, 4, 106, "#4a5860", 260.5, 53, 56), cube(264, 9, .8, c, 132, 15, 109.8), cube(264, 2, 1, "#9fe4ff", 132, 21.5, 109.8), cube(40, 9, .8, "#33424b", 232, 15, 110.4), ...[0, 1, 2, 3, 4].map(i => cube(32, 1, .6, "#8fa4ae", 232, 12 + i * 1.6, 110.8)),
+      ...backWall(c, 50, "#e8f6fc")];
+    for (const [x, y, r] of [[34, 126, 9], [86, 104, 6], [150, 130, 7], [196, 102, 9], [238, 128, 6], [118, 84, 5], [226, 78, 5], [30, 82, 5]]) for (let i = 0; i < 3; i++) g.push(cube(r * 2, 1.4, .6, "#a9dcf0", x, y, 6, 0, 0, i * Math.PI / 3));   // ندف تلج
+    for (let i = 0; i < 46; i++) g.push(cube(6, 2.4, 5, i % 2 ? "#ffffff" : "#e3f6fd", (i * 53) % 240 + 12, 21.4, (i * 29) % 86 + 14, i, i * 2, 0));
+    const lids = [0, 1].map(i => { const l = new T.Group(), p = new T.Mesh(new T.PlaneGeometry(126, 94), glass(.12)); p.rotation.x = -Math.PI / 2; p.position.z = 49; p.renderOrder = 7; const k = new T.Mesh(new T.PlaneGeometry(9, 86), new T.MeshBasicMaterial({ color: "#fff", transparent: true, opacity: .22, depthWrite: false })); k.rotation.set(-Math.PI / 2, 0, .3); k.position.set(-30, .5, 49); k.renderOrder = 8; l.add(p, k, mesh([cube(128, 2, 3, "#7f8d96", 0, 0, 96), cube(128, 2, 3, "#7f8d96", 0, 0, 2), cube(3, 2, 96, "#7f8d96", 62.5, 0, 49), cube(3, 2, 96, "#7f8d96", -62.5, 0, 49), cube(30, 3, 3, "#d93a28", 0, 1.6, 96)])); l.position.set(i ? 196 : 68, 56, 8); return l; });
+    return { parts: g, extra: lids, lids, slot: spots([24, 32, -.8, "lean", 42], [22, 82, -.8, "lean", 42]), tags: i => [i < 3 ? [74, 6.6, 0] : [40, 110.4, 0]], sign: 11.8 };
   },
   meat(c) {
-    const st = "#dfe6ea", g = [cube(264, 74, 5, "#f4f8fa", 132, 37, 2.5), cube(264, 34, 110, "#f4f8fa", 132, 17, 55), cube(264, 8, 112, "#3d4a52", 132, 4, 55), cube(262, 14, 1.4, c, 132, 20, 110.6), cube(5, 60, 110, st, 2.5, 34, 55), cube(5, 60, 110, st, 261.5, 34, 55), cube(252, 2, 54, "#eafaff", 132, 52, 30, .24), cube(252, 2, 52, "#eafaff", 132, 37, 81, .24), cube(264, 4, 30, st, 132, 110, 14), cube(3, 40, 3, st, 4, 92, 4), cube(3, 40, 3, st, 260, 92, 4), cube(250, 1.6, 4, "#ffb3a8", 132, 107.5, 24)];
-    for (let i = 0; i < 70; i++) { const a = (i * 47) % 250 + 7, b = (i * 31) % 96 + 8; g.push(cube(5, 3, 4, i % 2 ? "#ffffff" : "#d5f1fb", a, 59 - b * .21, b, i, i * 2, 0)); }
-    const p = new T.Mesh(new T.PlaneGeometry(256, 40), glass(.16)); p.position.set(132, 56, 109); p.rotation.x = -.35; p.renderOrder = 4;
-    return { parts: g, extra: [p], slot: spots([56, 32, -1.15, "lay", 48], [41, 82, -1.15, "lay", 46]), tag: i => i < 3 ? [64, 6, -.75] : [33, 112, -.5], top: 114, sign: 8 };
+    const st = "#dfe6ea", g = [cube(264, 34, 110, "#f4f8fa", 132, 17, 55), cube(264, 8, 112, "#3d4a52", 132, 4, 55), cube(262, 9, 1.4, c, 132, 15, 110.6), cube(5, 60, 110, st, 2.5, 34, 55), cube(5, 60, 110, st, 261.5, 34, 55), cube(252, 2, 54, "#eafaff", 132, 52, 30, .24), cube(252, 2, 52, "#eafaff", 132, 37, 81, .24), cube(252, 11, 2, st, 132, 43, 56), ...backWall(c, 40, "#f4f8fa"), cube(256, 3, 26, st, 132, 112, 17), cube(246, 1.6, 8, "#ffd9cf", 132, 110, 20)];
+    for (let y = 60; y < 108; y += 12) g.push(cube(254, .8, .6, "#cfdbe1", 132, y, 6)); for (let x = 20; x < 260; x += 20) g.push(cube(.8, 50, .6, "#cfdbe1", x, 82, 6));   // سيراميك الجزارة
+    for (let i = 0; i < 90; i++) { const a = (i * 47) % 250 + 7, b = (i * 31) % 96 + 8; g.push(cube(6, 3, 5, i % 2 ? "#ffffff" : "#d5f1fb", a, 59 - b * .21, b, i, i * 2, 0)); }
+    for (let i = 0; i < 26; i++) g.push(ball(2.6, i % 2 ? "#3d9a4b" : "#5bb04a", 10 + i * 9.8, 47.5, 54.5, [1.5, .8, .8], 0, 5));   // بقدونس بين الصفين
+    const p = new T.Mesh(new T.PlaneGeometry(256, 24), glass(.1)); p.position.set(132, 50, 110); p.rotation.x = -.2; p.renderOrder = 7;
+    return { parts: g, extra: [p], slot: spots([56, 32, -1.15, "lay", 48], [41, 82, -1.15, "lay", 46]), tags: i => [i < 3 ? [97, 7, 0] : [29, 111.2, -.1]], sign: 11.8 };
   },
   produce(c) {
-    const wd = "#c98a4a", g = [cube(264, 92, 4, M.light(c, .7), 132, 46, 2), cube(264, 26, 104, "#8a5426", 132, 13, 55), cube(5, 60, 108, "#8a5426", 2.5, 30, 55), cube(5, 60, 108, "#8a5426", 261.5, 30, 55)];
+    const wd = "#c98a4a", g = [cube(264, 24, 104, "#8a5426", 132, 12, 55), cube(5, 56, 108, "#8a5426", 2.5, 28, 55), cube(5, 56, 108, "#8a5426", 261.5, 28, 55), ...backWall(c, 0, "#e3f0cf"), cube(252, 34, 1, "#cfe6f0", 132, 108, 6.4), cube(256, 2, 1.6, wd, 132, 126, 6.6), cube(256, 2, 1.6, wd, 132, 90, 6.6)];
+    for (let i = 0; i < 9; i++) g.push(cube(26, 5, 1, i % 2 ? "#8a5426" : "#9c6230", 18 + i * 28.5, 9, 108.4));
     for (let i = 0; i < 6; i++) { const x = 216 - 84 * (i % 3), y = i < 3 ? 52 : 31, z = i < 3 ? 32 : 83; const k = [cube(81, 2, 48, wd, 0, 0, 0), cube(81, 9, 2, wd, 0, 4, 24), cube(81, 9, 2, M.dark(wd), 0, 4, -24), cube(2, 9, 48, M.dark(wd, .9), 40, 4, 0), cube(2, 9, 48, M.dark(wd, .9), -40, 4, 0), cube(78, 1, 45, "#5fae4a", 0, 1.4, 0)]; g.push(at(join(k), x, y, z, .36)); }
-    return { parts: g, slot: spots([53, 32, .36, "heap", 42], [32, 83, .36, "heap", 42]), tag: i => i < 3 ? [45, 58, -.5] : [20, 110.5, -.5], top: 96 };
+    return { parts: g, slot: spots([53, 32, .36, "heap", 42], [32, 83, .36, "heap", 42]), tags: i => [i < 3 ? [98, 8, 0] : [20, 109.6, -.1]], sign: 11.8 };
   },
 };
 const rnd = s => { let a = s; return () => (a = (a * 16807 + 11) % 2147483647) / 2147483647; };
 function arrange(name, how, depth) {        // أماكن القطع في الخانة، اللي قدام الأول
   const [w, h, d] = M.size(name), out = [], r = rnd(M.hash(name) % 9999 + 1), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), one = new T.Vector3(1, 1, 1);
   const put = (x, y, z, rx = 0, ry = 0, rz = 0, s = 1) => out.push(new T.Matrix4().compose(v.set(x, y, z), q.setFromEuler(e.set(rx, ry, rz)), one.setScalar(s)));
-  if (how === "stand") {
+  if (how === "tiers") {              // صف ورا صف، اللي قدام الأول في الدورين
+    const s = Math.min(.88, 30 / h), W_ = w * s, H_ = h * s, D_ = d * s, gap = w < 20 ? .8 : 1, nx = Math.max(1, Math.floor((81 + gap) / (W_ + gap))), ny = Math.max(1, Math.min(4, Math.floor(30.5 / (H_ + .2)))), nz = Math.max(1, Math.min(2, Math.floor(depth / (D_ + .6)))), px = Math.min(W_ * 1.25, 81 / nx);
+    for (let k = 0; k < nz; k++) { for (let t = 0; t < 2; t++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) put((i - (nx - 1) / 2) * px + (r() - .5) * .6, j * (H_ + .15) - t * PITCH, 20 - D_ / 2 - k * (D_ + .8), 0, (r() - .5) * (M.loose(name) ? .5 : .07), 0, s); if (!k) out.front = out.length; }
+  } else if (how === "stand") {
     const s = Math.min(1, 47 / h), gap = w < 20 ? 1.2 : 2, nx = Math.max(1, Math.floor((80 + gap) / (w * s + gap))), ny = Math.max(1, Math.min(4, Math.floor(46 / (h * s + .3)))), nz = Math.max(1, Math.min(3, Math.floor((depth - 2) / (d * s + .8)))), px = Math.min(w * s * 1.2, 80 / nx);
     for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) put((i - (nx - 1) / 2) * px + (r() - .5), j * (h * s + .2), depth / 2 - 2 - d * s / 2 - k * (d * s + 1), 0, (r() - .5) * (M.loose(name) ? .5 : .1), 0, s);
   } else if (how === "lean") {       // أكياس آيس كريم مايلة ووشها لفوق
@@ -81,21 +99,22 @@ function arrange(name, how, depth) {        // أماكن القطع في الخ
     for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) put((i - (nx - 1) / 2) * (80 / nx), 0 + (r() * 2), 17 - k * 9.5 + (long ? 0 : 3), 0, (r() - .5) * .12, (r() - .5) * .16, long ? .82 : .95);
   } else if (how === "lay") {
     const nx = Math.max(1, Math.floor(80 / (w + 1)) || 1), nz = Math.max(1, Math.floor(depth * 1.05 / (h + 1)) || 1), lie = M.loose(name);
-    for (let j = 0; j < 4; j++) for (let k = 0; k < (lie ? 3 : nz); k++) for (let i = 0; i < nx; i++) lie ? put((i - (nx - 1) / 2) * (80 / nx), 14 - k * 14 + 0, j * 7, 1.1, (r() - .5) * .4, 0) : put((i - (nx - 1) / 2) * (80 / nx) + (r() - .5) * 2, -12 - (k - (nz - 1) / 2) * (h + 1), 1 + j * 5.2, 0, 0, (r() - .5) * .1);
+    for (let j = 0; j < (lie ? 2 : 4); j++) for (let k = 0; k < (lie ? 3 : nz); k++) for (let i = 0; i < nx; i++) lie ? put((i - (nx - 1) / 2) * (80 / nx), 14 - k * 14 + 0, j * 7, 1.1, (r() - .5) * .4, 0) : put((i - (nx - 1) / 2) * (80 / nx) + (r() - .5) * 2, -12 - (k - (nz - 1) / 2) * (h + 1), 1 + j * 5.2, 0, 0, (r() - .5) * .1);
   } else {
     const nx = Math.max(1, Math.floor(76 / (w * .92))), nz = Math.max(1, Math.floor(44 / (d * .9)));
     for (let j = 0; j < 3; j++) for (let k = 0; k < Math.max(1, nz - (j > 1 ? 1 : 0)); k++) for (let i = 0; i < Math.max(1, nx - j % 2); i++) put((i - (Math.max(1, nx - j % 2) - 1) / 2) * (76 / nx), 2 + j * h * .55, 20 - d * .42 - k * d * .92 - j * 2, (r() - .5) * .3, h > 24 ? (r() - .5) * .6 : (r() - .5) * 1.6, (r() - .5) * .3);
   }
-  return out.slice(0, 30);
+  const l = out.slice(0, 56); l.front = Math.min(l.length, out.front || l.length); return l;
 }
-function drawTags(u) {               // بطايق السعر: الاسم والماركة والسعر
-  const c = u.tagCanvas, x = c.getContext("2d"); x.clearRect(0, 0, 512, 384);
+const TAG = [576, 80];               // شريط السعر: السعر في مربع أحمر، وجنبه الاسم والماركة
+function drawTags(u) {
+  const c = u.tagCanvas, x = c.getContext("2d"); x.clearRect(0, 0, c.width, c.height);
   u.s.items.forEach((p, i) => {
-    const X = (i % 2) * 256, Y = Math.floor(i / 2) * 128, n = state.shelf[p], own = n !== undefined, next = state.next.includes(p), got = state.got.includes(p);
-    x.fillStyle = next ? "#ffd23a" : got ? "#a9dfae" : !own ? "#b9c2c7" : n <= 0 ? "#ffc9c0" : "#ffffff"; x.beginPath(); x.roundRect(X + 2, Y + 2, 252, 84, 10); x.fill();
-    const b = PRODUCTS[p].brand;
-    if (own) { x.fillStyle = "#d93a28"; x.beginPath(); x.roundRect(X + 6, Y + 6, 60, 76, 8); x.fill(); M.word(x, n <= 0 ? "خلص" : String(PRODUCTS[p].price), X + 36, Y + 47, 52, 46, "#fff"); M.word(x, p, X + 160, Y + (b ? 32 : 48), 176, b ? 50 : 60, "#33202a"); if (b) M.word(x, b, X + 160, Y + 68, 176, 32, "#a62718"); }
-    else { M.word(x, p, X + 128, Y + 32, 230, 44, "#4a555b"); M.word(x, "مش عندك", X + 128, Y + 68, 230, 30, "#4a555b"); }
+    const Y = i * TAG[1], n = state.shelf[p], own = n !== undefined, next = state.next.includes(p), got = state.got.includes(p), b = PRODUCTS[p].brand;
+    x.fillStyle = next ? "#ffd23a" : got ? "#a9dfae" : !own ? "#c3ccd1" : n <= 0 ? "#ffc9c0" : "#ffffff"; x.beginPath(); x.roundRect(2, Y + 2, 572, 74, 8); x.fill();
+    if (!own) { M.word(x, p, 390, Y + 42, 340, 54, "#4a555b"); M.word(x, "مش عندك", 110, Y + 42, 190, 40, "#4a555b"); return; }
+    x.fillStyle = "#d93a28"; x.beginPath(); x.roundRect(6, Y + 6, 112, 66, 7); x.fill(); M.word(x, n <= 0 ? "خلص" : String(PRODUCTS[p].price), 62, Y + 43, 98, 60, "#fff");
+    if (b) { M.word(x, p, 440, Y + 43, 246, 62, "#33202a"); M.word(x, b, 218, Y + 43, 180, 46, "#a62718"); } else if (GRAMS[p]) { M.word(x, p, 440, Y + 43, 246, 62, "#33202a"); M.word(x, "للكيلو", 200, Y + 43, 150, 44, "#0f6b2b"); } else M.word(x, p, 346, Y + 43, 430, 62, "#33202a");
   });
   u.tagTex.needsUpdate = true;
 }
@@ -106,24 +125,24 @@ function flagTex(l) { const c = M.canvas(96, 64), x = c.getContext("2d"); l.forE
   if (l.length === 1) { x.strokeStyle = "#ffffff"; x.beginPath(); x.moveTo(48, 52); x.lineTo(48, 26); x.stroke(); for (const d of [-1, 1]) for (const e of [-8, 0, 9]) { x.beginPath(); x.moveTo(48, 26); x.quadraticCurveTo(48 + d * 14, 16 + e * .6, 48 + d * 22, 26 + e); x.stroke(); } }
   return M.texture(c); }
 function buildUnit(u) {
-  const { s, g } = u, f = FIX[FIXTURES[s.name] || "shelf"](W.color(s)); u.f = f; u.built = true;
-  g.add(mesh(f.parts)); if (f.extra) g.add(...f.extra);
-  const sign = board(s.name, 150, 27, W.color(s), "#fff", "#ffd23a"); const fl = FLAGS[s.name]; if (fl) for (const x of [44, 220]) { const q = new T.Mesh(new T.PlaneGeometry(28, 19), flat(flagTex(fl))); q.position.set(x, f.top + 16, (f.sign || 20) + .5); g.add(q); } sign.position.set(132, f.top + 16, f.sign || 20); g.add(sign, mesh([cube(154, 29, 2, M.dark(W.color(s)), 132, f.top + 16, (f.sign || 20) - 1.6), ...[70, 194].map(x => cube(3, 14, 2, '#5b2a12', x, f.top + 1, (f.sign || 20) - 2))]));
-  u.tagCanvas = M.canvas(512, 384); u.tagTex = M.texture(u.tagCanvas); const tm = flat(u.tagTex, { transparent: true });
-  s.items.forEach((p, i) => {
-    const [y, z, rx] = f.tag(i), geo = new T.PlaneGeometry(80, 27), uv = geo.attributes.uv, cx = i % 2, cy = Math.floor(i / 2);
-    for (let k = 0; k < 4; k++) uv.setXY(k, (cx * 256 + uv.getX(k) * 256) / 512, 1 - (cy * 128 + (1 - uv.getY(k)) * 88) / 384);
-    const t = new T.Mesh(geo, tm); t.position.set(216 - 84 * (i % 3), y, z + 1.4 + Math.sin(-rx) * 13); t.rotation.x = rx; t.renderOrder = 6; g.add(t);
-  });
+  const { s, g } = u, in_ = u.in = new T.Group(), f = FIX[FIXTURES[s.name] || "shelf"](W.color(s)); u.f = f; u.built = true;
+  g.add(mesh(f.parts), in_); if (f.extra) in_.add(...f.extra);
+  const sign = board(s.name, 150, 22, W.color(s)); sign.position.set(132, HEAD + 12.5, f.sign); g.add(sign);
+  const fl = FLAGS[s.name]; if (fl) for (const x of [34, 230]) { const q = new T.Mesh(new T.PlaneGeometry(26, 17), flat(flagTex(fl))); q.position.set(x, HEAD + 12.5, f.sign); g.add(q); }
+  u.tagCanvas = M.canvas(TAG[0], TAG[1] * 6); u.tagTex = M.texture(u.tagCanvas); u.tagTex.anisotropy = 8; const tm = flat(u.tagTex, { transparent: true });
+  s.items.forEach((p, i) => { for (const [y, z, rx] of f.tags(i)) {
+    const geo = new T.PlaneGeometry(81, 10.8), uv = geo.attributes.uv; for (let k = 0; k < 4; k++) uv.setY(k, 1 - (i * TAG[1] + (1 - uv.getY(k)) * 78) / (TAG[1] * 6));
+    const t = new T.Mesh(geo, tm); t.position.set(216 - 84 * (i % 3), y, z); t.rotation.x = rx; t.renderOrder = 6; in_.add(t);
+  } });
   s.items.forEach((p, i) => stockSlot(u, p, i)); drawTags(u);
 }
 async function stockSlot(u, p, i) {
   if (state.shelf[p] === undefined || slots[p]?.mesh) return;
   const sl = slots[p] = { mesh: null, n: 0 }, mat = await M.material(p), [x, y, z, tilt, how, depth] = u.f.slot(i), list = arrange(p, how, depth);
   const m = new T.InstancedMesh(M.geometry(p), mat, list.length); list.forEach((q, k) => m.setMatrixAt(k, q)); m.frustumCulled = false;
-  const g = new T.Group(); g.position.set(x, y, z); g.rotation.x = how === "heap" ? tilt : tilt; g.add(m); u.g.add(g); sl.mesh = m; sl.max = list.length; refill(p);
+  const g = new T.Group(); g.position.set(x, y, z); g.rotation.x = how === "heap" ? tilt : tilt; g.add(m); u.in.add(g); sl.mesh = m; sl.max = list.length; sl.front = list.front; sl.u = u; refill(p);
 }
-function refill(p) { const s = slots[p], n = state.shelf[p] || 0; if (s?.mesh) s.mesh.count = n <= 0 ? 0 : Math.max(1, Math.round(Math.min(1, n / SHELF_MAX) * s.max)); }
+function refill(p) { const s = slots[p], n = state.shelf[p] || 0; if (s?.mesh) s.mesh.count = n <= 0 ? 0 : Math.min(s.u.far ? s.front : 99, Math.max(1, Math.round(Math.min(1, n / SHELF_MAX) * s.max))); }   // البعيد بيترسم صفه الأول بس
 
 /* ---------- المبنى ---------- */
 function buildInside() {
@@ -157,9 +176,10 @@ function buildInside() {
   W.sign = say(board(state.name || "بقالة", 250, 44, "#8d1d10", "#ffd23a", "#ffd23a"), X, 138, 43);
   for (const x of [X, D, P.x]) { const b = blob(x === X ? 290 : 200, 110); b.position.set(x, .4, 226); inside.add(b); }
   units = W.units.map(s => { const g = new T.Group(); g.position.set(wx(s, 0), 0, wz(s, 0)); if (s.flip) g.rotation.y = Math.PI; g.visible = false; const b = blob(330, 190, .42); b.position.set(132, .35, 62); g.add(b); inside.add(g); const u = { s, g, built: false }; unitOf[s.name] = u;
-    s.items.forEach((p, i) => { const h = new T.Mesh(new T.BoxGeometry(84, i < 3 ? 62 : 58, 56), M.plain()); h.visible = false; h.position.set(wx(s, 216 - 84 * (i % 3)), i < 3 ? 88 : 30, wz(s, i < 3 ? 32 : 84)); h.userData = { p }; h.updateMatrixWorld(); hits.push(h); }); const k = new T.Mesh(new T.BoxGeometry(264, 126, 6), M.plain()); k.visible = false; k.position.set(s.x + 132, 63, wz(s, 3)); k.userData = { unit: s }; k.updateMatrixWorld(); hits.push(k); return u; });
+    s.items.forEach((p, i) => { const h = new T.Mesh(tall(s) ? new T.BoxGeometry(84, 74, 50) : new T.BoxGeometry(84, 46, 54), M.plain()); h.visible = false; h.position.set(wx(s, 216 - 84 * (i % 3)), tall(s) ? i < 3 ? 120 : 46 : i < 3 ? 56 : 36, wz(s, tall(s) ? 83 : i < 3 ? 30 : 84)); h.userData = { p }; h.updateMatrixWorld(); hits.push(h); }); const k = new T.Mesh(new T.BoxGeometry(264, 181, tall(s) ? 56 : 8), M.plain()); k.visible = false; k.position.set(s.x + 132, 90, wz(s, tall(s) ? 28 : 4)); k.userData = { unit: s }; k.updateMatrixWorld(); hits.push(k); return u; });
   const hot = (x, y, z, a, b, c, data) => { const h = new T.Mesh(new T.BoxGeometry(a, b, c), M.plain()); h.visible = false; h.position.set(x, y, z); h.userData = data; h.updateMatrixWorld(); hits.push(h); };
   hot(D, 55, 214, 120, 110, 60, { pc: true }); hot(S.x2 / 2, 75, 110, S.x2, 150, 90, { store: true });
+  buildScale();
   keeper = P_.make(P_.KEEPER); keeper.userData.rate = 13.5; keeper.visible = false; keeper.userData.then = armsOnly; inside.add(keeper, cam);
   for (let i = 0; i < 4; i++) { const a = mesh([at(M.paint(new T.ConeGeometry(15, 24, 4), "#ffd23a"), 0, 0, 0, Math.PI), cube(9, 16, 9, "#ffd23a", 0, 18)]); a.visible = false; inside.add(a); arrows.push(a); }
 }
@@ -203,6 +223,7 @@ async function work() {
     const key = queue.shift(), [kind, a, b] = key.split(":"); let o;
     if (kind === "p") { o = new T.Mesh(M.geometry(a), await M.material(a)); o.rotation.y = -.42; }
     else if (kind === "b") { o = await M.crate(a); o.rotation.y = -.5; }
+    else if (kind === "s") { o = scaleModel().g; o.rotation.y = -.45; }
     else if (kind === "d") o = mesh(DECOR3D[a]().flat(3));
     else { await new Promise(q => P_.face(a === "keeper" ? P_.KEEPER : a, b || "ok", s => { pics[key] = s; q(); })); show(key); continue; }
     sScene.add(o); o.updateMatrixWorld(true); const bb = boxOf(o), c = bb.c, r = bb.r;
@@ -229,13 +250,64 @@ async function setBoxes(atDoor, stored) {
 async function carry(name) { carryBox?.removeFromParent(); carryBox = null; if (!name) return; const g = await M.crate(name); g.position.set(0, -50, -74); g.rotation.x = .12; g.scale.setScalar(.66); cam.add(g); carryBox = g; }
 function openCarry() { if (carryBox && !carryBox.userData.open) { carryBox.userData.open = clock; carryBox.userData.goods.visible = true; } }
 function flyTo(name, from, to, done) { M.material(name).then(mat => { const m = new T.Mesh(M.geometry(name), mat); inside.add(m); flying.push({ m, from, to, t: 0, done }); }); }
-const slotPos = p => { const s = W.home[p], u = unitOf[s.name], i = s.items.indexOf(p), f = u.f ? u.f.slot(i) : [216 - 84 * (i % 3), 40, 60]; return new T.Vector3(wx(s, f[0]), f[1] + 12, wz(s, f[2])); };
+const slotPos = p => { const s = W.home[p], u = unitOf[s.name], i = s.items.indexOf(p), f = u.f ? u.f.slot(i) : [216 - 84 * (i % 3), 40, 60]; return new T.Vector3(wx(s, f[0]), f[1] + (f[4] === "tiers" ? 0 : 12), wz(s, f[2])); };
 const hands = () => new T.Vector3(0, -24, -44).applyMatrix4(cam.matrixWorld);
+
+/* ---------- الميزان الديجيتال ---------- */
+const scale = { g: null, pan: null, items: [], shown: 0, last: "", name: null };
+const SEG = { 0: "abcdef", 1: "bc", 2: "abged", 3: "abgcd", 4: "fgbc", 5: "afgcd", 6: "afgedc", 7: "abc", 8: "abcdefg", 9: "abcdfg", "-": "g" };
+function digits(x, text, right, top, h, on) {        // أرقام 7 شرايح زي الموازين
+  const w = h * .52, t = h * .13; let X = right; const bar = (a, b, c, d) => x.fillRect(a, b, c, d); x.save(); x.transform(1, 0, -.08, 1, top * .08, 0);
+  for (const ch of [...text].reverse()) {
+    if (ch === ".") { x.fillStyle = on; bar(X - t * 1.3, top + h - t, t, t); X -= t * 1.9; continue; } X -= w;
+    for (const [k, a, b, c, d] of [["a", t, 0, w - 2 * t, t], ["g", t, h / 2 - t / 2, w - 2 * t, t], ["d", t, h - t, w - 2 * t, t], ["f", 0, t * .7, t, h / 2 - t], ["b", w - t, t * .7, t, h / 2 - t], ["e", 0, h / 2 + t * .3, t, h / 2 - t], ["c", w - t, h / 2 + t * .3, t, h / 2 - t]]) { x.fillStyle = (SEG[ch] || "").includes(k) ? on : "rgba(20,45,25,.09)"; bar(X + a, top + b, c, d); }
+    X -= t * 1.5;
+  } x.restore();
+}
+function scaleModel() {
+  const g = new T.Group(), body = "#eef1f3", ink = "#2b343a", steel = new T.MeshStandardMaterial({ color: "#eef2f4", metalness: .72, roughness: .3, envMapIntensity: 1.7 });
+  const parts = [cube(44, 3, 36, ink, 0, 2.5, 0), cube(43, 7, 35, body, 0, 7, 0), ...[[-18, -14], [18, -14], [-18, 14], [18, 14]].map(([x, z]) => cyl(2.4, 2.8, 1.6, "#15191c", x, .8, z)), cube(43, 10, 1.5, body, 0, 8.4, 23.4, -.95), cube(43, 3, 9, ink, 0, 2.5, 22), cube(1.4, 9, 13, body, -21, 6, 22, 0), cube(1.4, 9, 13, body, 21, 6, 22, 0),
+    cyl(5, 6, 2, ink, 0, 10.6, 0), cube(3, 30, 2, "#aeb9c0", 17, 24, -17), cube(28, 9, 3.4, ink, 8, 41, -17), cube(25, 6, .6, "#b9d3a4", 8, 41, -19)];
+  const keys = ["#ffffff", "#ffffff", "#ffffff", "#d93a28", "#ffffff", "#ffffff", "#ffffff", "#1e6fd9"]; g.add(mesh(parts));
+  const panel = new T.Group(); panel.position.set(0, 9.6, 23.2); panel.rotation.x = -.62; g.add(panel);
+  const c = M.canvas(640, 176), tex = M.texture(c); tex.anisotropy = 8; const lcd = new T.Mesh(new T.PlaneGeometry(39, 10.7), flat(tex)); lcd.position.set(0, 2.2, 1.9);
+  panel.add(mesh([cube(43, 17, 2, body, 0, 0, .6), cube(40.4, 12, .5, ink, 0, 2.2, 1.5), cube(40.4, 3.4, .5, "#9aa6ad", 0, -6, 1.5), ...keys.map((k, i) => cube(4, 2.1, .8, k, -17.2 + i * 4.9, -6, 1.8))]), lcd);
+  const pan = new T.Group(); pan.position.y = 13.6; g.add(pan);
+  const plate = [new T.BoxGeometry(44, 1, 35), new T.BoxGeometry(44, 2.2, .8).translate(0, 1, 17.4), new T.BoxGeometry(44, 2.2, .8).translate(0, 1, -17.4), new T.BoxGeometry(.8, 2.2, 35).translate(21.8, 1, 0), new T.BoxGeometry(.8, 2.2, 35).translate(-21.8, 1, 0)]; pan.add(new T.Mesh(T.mergeGeometries(plate), steel));
+  return { g, pan, c, tex };
+}
+function lcd(w) {
+  const key = w + "|" + (scale.price || 0); if (key === scale.last) return; scale.last = key; const c = scale.c, x = c.getContext("2d"), on = "#16301c", gr = x.createLinearGradient(0, 0, 0, 176); gr.addColorStop(0, "#c9e2b0"); gr.addColorStop(1, "#a9c98f"); x.fillStyle = gr; x.fillRect(0, 0, 640, 176);
+  x.fillStyle = "rgba(20,45,25,.35)"; x.fillRect(190, 12, 3, 152); x.fillRect(360, 12, 3, 152);
+  for (const [t, X, W_] of [["الوزن كجم", 504, 230], ["سعر الكيلو", 276, 150], ["المبلغ جنيه", 96, 160]]) M.word(x, t, X, 24, W_, 32, on);
+  digits(x, (w / 1000).toFixed(3), 626, 62, 86, on); digits(x, String(scale.price || 0), 344, 72, 68, on); digits(x, String(Math.round((scale.price || 0) * w / 1000)), 174, 72, 68, on); scale.tex.needsUpdate = true;
+}
+function buildScale() {
+  Object.assign(scale, scaleModel()); scale.g.position.set(W.mid - 62, 50.5, 224); inside.add(scale.g); lcd(0); const b = blob(60, 56, .4); b.position.set(W.mid - 62, 50.9, 228); inside.add(b);
+  for (const [k, x, y, a, h, d] of [["pan", -62, 74, 44, 24, 36], ["crate", -11, 64, 42, 28, 40]]) { const m = new T.Mesh(new T.BoxGeometry(a, h, d), M.plain()); m.visible = false; m.position.set(W.mid + x, y, 226); m.userData = { scale: k }; m.updateMatrixWorld(); hits.push(m); }
+}
+async function weigh(name, price) {
+  for (const i of scale.items.splice(0)) i.m.removeFromParent(); scale.crate?.removeFromParent(); scale.crate = null; scale.name = name; scale.price = price || 0; scale.shown = 0; if (!name) return;
+  const c = await M.crate(name); if (scale.name !== name || scale.crate) return; c.scale.setScalar(.66); c.position.set(W.mid - 11, 50.5, 226); inside.add(c); scale.crate = c;
+}
+function spotOnPan(name, i) {        // كومة على الكفة: صفوف وفوقها صفوف أقل
+  const [w, h, d] = M.size(name), s = Math.min(.55, 15 / w, 13 / d); let nx = Math.max(2, Math.floor(40 / (w * s * 1.02))), nz = Math.max(2, Math.floor(31 / (d * s * 1.02))), y = 0, k = i;
+  while (k >= nx * nz) { k -= nx * nz; y++; nx = Math.max(2, nx - 1); nz = Math.max(2, nz - 1); } const r = rnd(i * 97 + 13);
+  return { s, x: (k % nx - (nx - 1) / 2) * w * s * 1.02 + (r() - .5), y: .8 + y * h * s * .72, z: (Math.floor(k / nx) - (nz - 1) / 2) * d * s * 1.02 + (r() - .5), ry: (r() - .5) * (w > d * 1.5 ? .5 : 5), rz: (r() - .5) * .25 };
+}
+function weighOn(g) {
+  const p = spotOnPan(scale.name, scale.items.length), m = new T.Mesh(M.geometry(scale.name), M.plain()); m.scale.setScalar(p.s); m.rotation.set(0, p.ry, p.rz); scale.pan.add(m); scale.items.push({ m, p, g, t: 0 });
+}
+function weighOff() { const i = scale.items.pop(); i?.m.removeFromParent(); }
+function scaleFrame(dt) {
+  let w = 0; for (const i of scale.items) { i.t = Math.min(1, i.t + dt / .32); const e = i.t, q = i.p; i.m.position.set(q.x + (51 - q.x) * (1 - e), q.y + Math.sin(e * Math.PI) * 16 * (1 - e * .2), q.z * e); if (e === 1) w += i.g; }
+  scale.shown += (w - scale.shown) * (1 - Math.exp(-dt * 11)); const near = Math.abs(w - scale.shown) < 4; if (near) scale.shown = w; scale.pan.position.y += (13.6 - Math.min(1.6, w / 1300) - scale.pan.position.y) * Math.min(1, dt * 12); lcd(near ? w : Math.round(scale.shown / 5) * 5);
+}
 
 /* ---------- الواجهة ---------- */
 const ray = new T.Raycaster(), ndc = new T.Vector2(), ground = new T.Vector3();
 Shop3D = {
-  img, slotPos,
+  img, slotPos, weigh, weighOn, weighOff,
   init(world) {
     W = world; state = { shelf: {}, next: [], got: [], name: "" };
     renderer = new T.WebGLRenderer({ antialias: true, powerPreference: "high-performance" }); renderer.domElement.id = "gl"; setup(renderer, 300, 300, Math.min(devicePixelRatio || 1, 2)); cam = new T.PerspectiveCamera(FOV, 1, 4, 4000);
@@ -243,7 +315,8 @@ Shop3D = {
   },
   attach(el, m) { if (host !== el || renderer.domElement.parentNode !== el) el.prepend(renderer.domElement); host = el; mode = m; this.fit(); },
   detach() { mode = ""; host = null; },
-  fit() { if (!host) return; const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); },
+  fit() { if (!host) return; const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); cam.aspect = w / h; off && mode !== "front" ? cam.setViewOffset(w, h, -off * w, 0, w, h) : cam.clearViewOffset(); cam.updateProjectionMatrix(); },
+  shift(k) { off = k; this.fit(); },     // الكاشير فاتح على جنب: الزبون يتزق للناحية التانية
   front(el, o) { buildFront(o); this.attach(el, "front"); }, frontSign,
   sync(shelf) { state.shelf = shelf; for (const u of units) if (u.built) { u.s.items.forEach((p, i) => { stockSlot(u, p, i); refill(p); }); drawTags(u); } },
   setName(n) { if (n === state.name) return; state.name = n; if (W.sign) { const s = board(n, 250, 44, "#8d1d10", "#ffd23a", "#ffd23a"); s.position.copy(W.sign.position); W.sign.removeFromParent(); inside.add(s); W.sign = s; } },
@@ -263,7 +336,7 @@ Shop3D = {
   screen(v) { const p = v.clone().project(cam); return { x: (p.x + 1) / 2 * host.clientWidth, y: (1 - p.y) / 2 * host.clientHeight }; },
   frame(dt, me) {
     if (!host || !mode) return; clock += dt;
-    cam.fov = mode === "front" ? FOV : 72; cam.updateProjectionMatrix();
+    cam.fov = mode === "front" ? FOV : cam.aspect > 1 ? 56 : 72; cam.updateProjectionMatrix();
     if (mode === "front") { const k = outside.userData.k; P_.animate(k, clock, false, false, clock % 9 < 5); const a = cam.aspect, d = Math.max(330 / 2 / (Math.tan(FOV / 2 * Math.PI / 180) * a), 270 / 2 / Math.tan(FOV / 2 * Math.PI / 180)); cam.position.set(Math.sin(clock * .25) * 26, 142, 70 + d); cam.lookAt(0, 146, 60); renderer.render(outside, cam); return; }
     // عين البقّال: المكان والاتجاه من game.js، وهزّة خفيفة مع المشي
     step += ((me.walking ? 1 : 0) - step) * Math.min(1, dt * 8); const bob = Math.sin(clock * 11) * 1.3 * step, fx = Math.sin(me.yaw), fz = Math.cos(me.yaw), c = Math.cos(me.pitch);
@@ -276,12 +349,15 @@ Shop3D = {
       else if (g.userData.leave) { g.removeFromParent(); P_.dispose(g); leaving.splice(leaving.indexOf(g), 1); continue; } else g.rotation.y *= Math.max(0, 1 - dt * 10);
       P_.animate(g, clock, walk); const mv = g.userData.move; if (mv && !walk) { mv.t += dt; if (mv.kind === "hop") { g.position.y = Math.abs(Math.sin(mv.t * 9)) * 7 * Math.max(0, 1 - mv.t); } else g.position.x = W.mid + Math.sin(mv.t * 40) * 5 * Math.max(0, 1 - mv.t * 1.6); if (mv.t > 1) g.userData.move = null; }
     }
+    scaleFrame(dt);
     for (const f of [...flying]) { f.t += dt / .36; const t = Math.min(1, f.t); f.m.position.lerpVectors(f.from, f.to, t); f.m.position.y += Math.sin(t * Math.PI) * 34; f.m.rotation.y = t * 3; if (t === 1) { f.m.removeFromParent(); flying.splice(flying.indexOf(f), 1); f.done?.(); } }
     if (carryBox?.userData.open) { const t = Math.min(1, (clock - carryBox.userData.open) / .4), l = carryBox.userData.lid; l.position.y = t * 40; l.rotation.z = t * 1.4; l.scale.setScalar(Math.max(.01, 1 - t)); l.visible = t < 1; }
     arrows.forEach((a, i) => { if (a.visible) { a.position.set(a.userData.at.x, (a.userData.at.h || 172) + Math.sin(clock * 6 + i) * 8, a.userData.at.y); a.rotation.y = clock * 2; } });
+    if (look-- <= 0) { look = 5; for (const u of units) u.seen = sees(u, cam.position.x, cam.position.z); }
     let budget = 1; for (const u of units) {
-      const x = u.s.x + 132 - me.x, z = u.s.y + 55 - me.y, d = Math.hypot(x, z); u.g.visible = d < 330 || x * fx + z * fz > d * .25; if (u.g.visible && !u.built && budget-- > 0) buildUnit(u);
-      if (u.f?.lids && u.g.visible) { const near = d < 260; u.f.lids.forEach((l, i) => { const q = Math.min(1, dt * 6); l.position.z += ((near ? -6 : 55) - l.position.z) * q; l.rotation.x += ((near ? .9 : 0) - l.rotation.x) * q; l.position.y += ((near ? 92 : 57 + i * 2.5) - l.position.y) * q; }); } }
+      const x = u.s.x + 132 - me.x, z = u.s.y + 55 - me.y, d = Math.hypot(x, z); u.g.visible = d < 330 || x * fx + z * fz > d * .1; if (u.g.visible && u.seen && !u.built && budget-- > 0) buildUnit(u);
+      if (u.built) u.in.visible = u.seen; const far = d > 620; if (u.built && far !== !!u.far) { u.far = far; u.s.items.forEach(refill); }
+      if (u.f?.lids && u.g.visible) { const open = d < 260 ? -1.42 : 0; for (const l of u.f.lids) l.rotation.x += (open - l.rotation.x) * Math.min(1, dt * 5); } }
     renderer.render(inside, cam);
   },
 };
@@ -291,5 +367,14 @@ function armsOnly(k) {
   for (let v = 0; v < arm.length; v++) { let a = 0; for (let j = 0; j < 3; j++) if (sk[v * 4 + j] >= 3 && sk[v * 4 + j] <= 8) a += sw[v * 4 + j]; arm[v] = a > 170; }
   for (let i = 0; i < ix.length; i += 3) if (arm[ix[i]] && arm[ix[i + 1]] && arm[ix[i + 2]]) out.push(ix[i], ix[i + 1], ix[i + 2]); g.setIndex(out);
 }
-const leaving = []; let step = 0;
+// القسم باين؟ لازم نكون قدام وشّه، وخط النظر لحد حتة منه مش مسدود بقسم تاني (كلهم أعلى من العين)
+let look = 0;
+function sees(u, x, z) {
+  const s = u.s, face = s.flip ? s.y : s.y + 110; if (s.flip ? z > face + 2 : z < face - 2) return false;
+  for (const k of [4, 50, 92, 132, 172, 214, 260]) { const X = s.x + k, Z = face + (s.flip ? -3 : 3); if (!units.some(o => o !== u && cuts(x, z, X, Z, o.s.x + 3, o.s.y + 3, o.s.x + 261, o.s.y + 107))) return true; } return false;
+}
+function cuts(x, z, X, Z, a, b, c, d) {
+  let t0 = 0, t1 = 1; for (const [p, q, lo, hi] of [[x, X - x, a, c], [z, Z - z, b, d]]) { if (Math.abs(q) < 1e-6) { if (p < lo || p > hi) return false; continue; } let m = (lo - p) / q, n = (hi - p) / q; if (m > n) [m, n] = [n, m]; t0 = Math.max(t0, m); t1 = Math.min(t1, n); if (t0 > t1) return false; } return true;
+}
+const leaving = []; let step = 0, off = 0;
 }

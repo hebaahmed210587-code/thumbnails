@@ -104,19 +104,20 @@ addEventListener("pointerdown", () => { if (primed || !synth) return; primed = t
 
 /* ---------- السوبر ماركت: خريطة بوحدات ---------- */
 // الرفوف ضهرها في ضهر بعض: صف وشّه للكاونتر وصف وشّه للممر اللي وراه. y هنا = العمق.
-const COLS = 5, UNIT = { w: 264, h: 110 }, GAP = 96, AISLE = 330, TOP = 520, STAND = 132, BASE_SPEED = 360;
+const COLS = 5, UNIT = { w: 264, h: 110 }, GAP = 96, AISLE = 330, TOP = 520, STAND = 148, BASE_SPEED = 360;
 const units = Object.entries(SECTIONS).map(([name, items], i) => { const row = Math.floor(i / COLS); return { name, items, row, flip: row % 2 === 0, x: GAP + (COLS - 1 - i % COLS) * (UNIT.w + GAP), y: TOP + Math.floor(row / 2) * (2 * UNIT.h + AISLE) + row % 2 * UNIT.h }; });
 const ROWS = Math.ceil(units.length / COLS), BLOCKS = Math.ceil(ROWS / 2), blockEnd = k => TOP + k * (2 * UNIT.h + AISLE) + 2 * UNIT.h, WORLD = { w: GAP + COLS * (UNIT.w + GAP), h: blockEnd(BLOCKS - 1) + 240 }, MID = WORLD.w / 2;
-const SPOT = { counter: { x: MID, y: 274 }, pc: { x: MID - 250, y: 300 }, store: { x: 200, y: 300 }, door: { x: MID + 330, y: 330 } };
-const AIM = { pc: { x: MID - 256, h: 74, y: 206 }, store: { x: 190, h: 62, y: 90 }, door: { x: MID + 330, h: 34, y: 205 }, sign: { x: MID, h: 118, y: 40 } };   // بيبصّ على إيه لما يوصل
+const SPOT = { counter: { x: MID, y: 274 }, scale: { x: MID - 50, y: 298 }, pc: { x: MID - 250, y: 300 }, store: { x: 200, y: 300 }, door: { x: MID + 330, y: 330 } };
+const AIM = { scale: { x: MID - 50, h: 58, y: 226 },  pc: { x: MID - 256, h: 74, y: 206 }, store: { x: 190, h: 62, y: 90 }, door: { x: MID + 330, h: 34, y: 205 }, sign: { x: MID, h: 118, y: 40 } };   // بيبصّ على إيه لما يوصل
 const LANES = { x: Array.from({ length: COLS + 1 }, (_, i) => GAP / 2 + i * (UNIT.w + GAP)), y: [300, TOP - STAND, ...Array.from({ length: BLOCKS }, (_, k) => blockEnd(k) + (k < BLOCKS - 1 ? AISLE / 2 : STAND))] };
 const ROW_COLOR = ["#0c5553", "#1e5fa8", "#a8480f", "#2d7a34", "#6a3d94", "#9c2f57"];
 const places = {}, home = {};       // المنتج -> مكان الوقوف قدامه، والقسم بتاعه
-const frontOf = s => s.flip ? s.y - STAND : s.y + UNIT.h + STAND;
+const standOff = s => ["shelf", "fridge"].includes(FIXTURES[s.name] || "shelf") ? STAND : 92;     // الفريزر والخضار بتقرّب منهم عشان تبصّ جواهم
+const frontOf = s => s.flip ? s.y - standOff(s) : s.y + UNIT.h + standOff(s);
 units.forEach(s => s.items.forEach((p, i) => { const x = UNIT.w - 48 - 84 * (i % 3); home[p] = s; places[p] = { x: s.flip ? s.x + UNIT.w - x : s.x + x, y: frontOf(s) }; }));
 const walls = units.map(s => [s.x - 24, s.y - (s.flip ? 30 : 0), s.x + UNIT.w + 24, s.y + UNIT.h + (s.flip ? 0 : 30)]);
 const START = () => ({ ...SPOT.counter, yaw: Math.PI, pitch: -.05, walking: false, aim: null, free: false });
-let me = START(), route = [], goal = null, stick = null;
+let me = START(), route = [], goal = null, stick = null, spin = 0;
 const inside = (x, y) => walls.some(([a, b, c, d]) => x > a && x < c && y > b && y < d);
 function clear(a, b) {
   const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 8);
@@ -142,8 +143,8 @@ function walkTo(x, y) {
 
 const walkSecs = list => { let at = SPOT.counter, d = 0; for (const s of [...list.map(p => places[p]), SPOT.counter]) { d += Math.abs(s.x - at.x) + Math.abs(s.y - at.y); at = s; } return d / BASE_SPEED; };
 function go(spot, fn, aim) { goal = fn || null; me.aim = aim || null; me.free = false; walkTo(spot.x, spot.y); }
-const slotAim = p => { const v = Shop3D.slotPos(p); return { x: v.x, h: v.y * .7 + 12, y: v.z }; };
-const guestAim = low => ({ x: MID, h: Shop3D.guestHead() * (low ? .45 : .88), y: 180 });
+const slotAim = p => { const v = Shop3D.slotPos(p); return { x: v.x, h: v.y * .62 + (v.y > 70 || v.y < 50 ? 36 : 22), y: v.z }; };
+const guestAim = low => ({ x: MID, h: Shop3D.guestHead() * (low ? 1.14 : 1.02), y: 180 });
 
 /* ---------- البضاعة ---------- */
 const view = {};                    // اللي باين على الرف: المخزون ناقص اللي في الكيس
@@ -163,13 +164,13 @@ function drawMap() {
   $("map").innerHTML = `<p>المس مكان عشان تروح له، واسحب لتحت لباقي الأقسام</p><div class="spots">${spots.map(([k, n]) => `<button data-spot="${k}">${n}</button>`).join("")}</div><div class="grid">${units.map((s, i) => `<button data-s="${i}" class="${s.items.some(p => save.shelf[p] !== undefined) ? "" : "none"}" style="background:${ROW_COLOR[s.row % 6]}">${pic(s.items[0])}<span>${esc(s.name)}</span></button>`).join("")}</div>`;
 }
 function enterShop(cls) {            // ادخل المحل: يوم شغل أو جولة أو رصّ
-  $("screen").hidden = true; $("game").hidden = false; $("game").className = cls; $("till").hidden = $("map").hidden = true; $("tourbar").replaceChildren(); $("answer").replaceChildren();
-  me = START(); stick = null; route = []; jobs = []; goal = null; paused = false; timers = []; inBag = []; page = "";
-  drawMap(); Shop3D.setName(save.shop); Shop3D.attach($("view"), "shop"); Shop3D.guest(null); Shop3D.carry(null); syncShelf(); syncBoxes(); marks(); hintSection();
+  $("screen").hidden = true; $("game").hidden = false; $("game").className = cls; turnStage(); paying(false); $("map").hidden = true; $("tourbar").replaceChildren(); $("answer").replaceChildren();
+  me = START(); stick = null; spin = 0; held.clear(); route = []; jobs = []; goal = null; paused = false; timers = []; inBag = []; page = "";
+  drawMap(); Shop3D.setName(save.shop); Shop3D.attach($("view"), "shop"); Shop3D.guest(null); Shop3D.carry(null); Shop3D.weigh(null); syncShelf(); syncBoxes(); marks(); hintSection();
 }
 const marks = () => Shop3D.marks(jobs.filter(j => j !== GIVE), [...inBag]);
 function hintSection(list = []) {   // أسهم صفرا فوق المكان المطلوب
-  Shop3D.point(list.map(p => typeof p === "string" ? { x: Shop3D.slotPos(p).x, y: Shop3D.slotPos(p).z, h: 180 } : p));
+  Shop3D.point(list.map(p => typeof p === "string" ? { x: Shop3D.slotPos(p).x, y: Shop3D.slotPos(p).z, h: 202 } : p));
   const on = list.map(p => String(units.indexOf(home[p]))); for (const e of $("map").querySelectorAll("[data-s]")) e.classList.toggle("here", on.includes(e.dataset.s));
 }
 function moveKeeper(dt) {
@@ -185,6 +186,7 @@ function moveKeeper(dt) {
     if (ok(me.x + vx, me.y)) me.x += vx; if (ok(me.x, me.y + vy)) me.y += vy;
   }
   me.walking = route.length > 0 || !!s && Math.hypot(s.x, s.y) > .12;
+  if (spin && canLook()) { me.free = true; me.yaw += spin * 2.1 * dt; }
   // اتجاه النظر: قدامه وهو ماشي، وعلى الحاجة اللي رايح لها لما يقرّب
   if (me.free) return; const left = route.reduce((a, p, i) => a + Math.hypot(p.x - (i ? route[i - 1].x : me.x), p.y - (i ? route[i - 1].y : me.y)), 0), a = me.aim && left < 130 ? me.aim : null; let yaw = dir, pitch = -.1;
   if (a) { const dx = a.x - me.x, dy = a.y - me.y; yaw = Math.atan2(dx, dy); pitch = Math.atan2(a.h - 98, Math.hypot(dx, dy)); } if (yaw === null) return;
@@ -282,24 +284,26 @@ function play() {
   wake(); enterShop(""); loadVoices(run.queue.map(orderOf)); drawTop(); nextCustomer();
 }
 function nextCustomer() {
-  order = orderOf(run.queue[run.i]); phase = "shop"; $("till").hidden = true;
+  order = orderOf(run.queue[run.i]); phase = "shop"; paying(false);
   const c = CUSTOMERS[order.who], n = order.want.length;
   inBag = []; jobs = []; hintSection();
   total = left = (c.patience * dayConf(run.day).slow + walkSecs(order.want) * 1.5 + 3 * n) * (save.calm ? 1.6 : 1) * (1 + .1 * up("كراسي ومروحة"));
   Shop3D.guest(order.who); if (near(SPOT.counter)) lookAt({ x: MID, h: 86, y: 180 }); mood = null; $("face").innerHTML = who3d(order.who) + ["worry", "mad", "happy"].map(m => who3d(order.who, m)).join("");
+  need = {}; weighed = {}; scale = null; for (const p of order.want) if (GRAMS[p]) need[p] = pick(Object.keys(AMOUNTS).map(Number).filter(a => a / GRAMS[p] >= 1.7 && a / GRAMS[p] <= 13));
+  const kilos = kiloText(); total = left = total + 11 * Object.keys(need).length;
   const nx = orderOf(run.queue[run.i + 1]); if (nx) after(1500, () => PEOPLE.load(nx.who));
   $("bubble").className = "hide"; $("answer").replaceChildren(); marks(); drawBag(); drawPatience(); drawTop();
   const parts = order.text.split("|"), [clip1, clip2] = VOICE[order.text] || [];
   talking = parts.length > 1;
   after(1500, () => {
-    if (near(SPOT.counter) && !me.free) lookAt(guestAim()); say(parts[0], clip1, true); live = true; drawBag();
-    if (talking) after(Math.max(2200, clipMs(clip1) + 250, clip1 ? 0 : parts[0].length * 75), () => { talking = false; say(parts.join(""), clip2); if (!clips[clip2]?.duration && !save.muted && !save.novoice) deviceSpeak(fill(parts[1])); drawBag(); });
+    if (near(SPOT.counter) && !me.free) lookAt(guestAim()); say(talking ? parts[0] : parts[0] + kilos, clip1, true); live = true; drawBag(); if (!talking) sayKilos(clip1, kilos);
+    if (talking) after(Math.max(2200, clipMs(clip1) + 250, clip1 ? 0 : parts[0].length * 75), () => { talking = false; say(parts.join("") + kilos, clip2); if (!clips[clip2]?.duration && !save.muted && !save.novoice) deviceSpeak(fill(parts[1] + kilos)); else sayKilos(clip2, kilos); drawBag(); });
   });
   if (up("صبي المحل")) after(up("صبي المحل") > 1 ? 5000 : 12000, () => { if (live && phase === "shop" && !talking) hintSection(order.want); });
 }
 function say(raw, clip, aloud) {
   const text = fill(raw), c = CUSTOMERS[order.who];
-  $("who").textContent = `${c.name}، ${c.dialect}`;
+  $("who").textContent = c.name;
   $("say").textContent = text; $("say").className = text.length > 62 ? "long" : ""; $("bubble").className = "";
   Shop3D.say((speak(clip, aloud ? text : "") ? clipMs(clip) : text.length * 60) / 1000);
 }
@@ -333,11 +337,42 @@ function arrived() {
 }
 function hand() {                   // سلّم الكيس
   if (inBag.length !== order.want.length || !order.want.every(w => inBag.includes(w))) return finish("wrong");
-  if (CUSTOMERS[order.who].credit) return finish("right");
-  openTill();
+  const l = order.want.filter(w => need[w]); l.length ? weighNext(l) : checkout();
 }
+const checkout = () => CUSTOMERS[order.who].credit ? finish("right") : openTill();
+
+/* ---------- الميزان: الخضار والفاكهة بالكيلو ---------- */
+let need = {}, weighed = {}, scale = null;          // المطلوب بالجرام، واللي اتوزن فعلا، واللي على الميزان دلوقتي
+const kilo = g => g === 2000 && ["سعودي", "شامي"].includes(CUSTOMERS[order.who].dialect) ? "كيلوين" : AMOUNTS[g];
+const priceOf = p => weighed[p] ? Math.max(1, Math.round(PRODUCTS[p].price * weighed[p] / 1000)) : PRODUCTS[p].price;
+const nameFor = p => p === "طماطم" && CUSTOMERS[order.who].dialect === "شامي" ? "بندورة" : p;
+function kiloText() { const l = Object.keys(need); return !l.length ? "" : " " + (order.want.length === 1 ? kilo(need[l[0]]) : l.map(p => `${nameFor(p)} ${kilo(need[p])}`).join("، و")) + "."; }
+const sayKilos = (clip, t) => { if (t && clips[clip]?.duration && !save.muted && !save.novoice) after(clipMs(clip) + 120, () => { if (phase === "shop") deviceSpeak(t); }); };
+function weighNext(list) {
+  const p = list[0]; phase = "weigh"; scale = { p, list, on: [], g: GRAMS[p], target: need[p] }; left = Math.min(total, left + 8);
+  $("game").classList.add("weighing"); go(SPOT.scale, null, AIM.scale); Shop3D.weigh(p, PRODUCTS[p].price); sound.thud();
+  say(`${nameFor(p)}: ${kilo(need[p])}.`); drawScale(); drawBag();
+}
+function drawScale() {
+  const n = scale.on.length;
+  $("tourbar").innerHTML = `<button class="plain" data-t="off" ${n ? "" : "disabled"} aria-label="شيل واحدة من الميزان">− شيل<kbd>↓</kbd></button><button class="plain" data-t="on" aria-label="حطّ واحدة على الميزان">+ حطّ<kbd>↑</kbd></button><button class="big" data-t="weighed" ${n ? "" : "disabled"}>تمام كده</button>`;
+}
+function weighOn() {
+  if (!scale || paused) return; if (scale.on.length >= 20) return say("كفاية! الميزان هيقع!");
+  const g = Math.round(scale.g * (.84 + Math.random() * .32) / 5) * 5; scale.on.push(g); Shop3D.weighOn(g); sound.put(); drawScale();
+}
+function weighOff() { if (!scale?.on.length || paused) return; scale.on.pop(); Shop3D.weighOff(); sound.pick(); drawScale(); }
+function weighDone() {
+  if (!scale?.on.length || paused) return; const w = sum(scale.on), off = w - scale.target, ok = Math.max(scale.g * .6, scale.target * .05);
+  if (Math.abs(off) > ok) { left -= 2; sound.wrong(); Shop3D.guestMood(mood || "ok", "shake"); return say(off < 0 ? pick(["لسه ناقص، زوّد شوية.", "الميزان بيقول ناقص يا {اسم}!"]) : pick(["ده كتير! شيل شوية.", `أنا قلت ${kilo(scale.target)} بس!`])); }
+  weighed[scale.p] = w; sound.cash(); pop(Math.abs(off) <= scale.target * .02 ? "وزن مظبوط" : `${w} جرام`, `${priceOf(scale.p)} جنيه`);
+  const rest = scale.list.slice(1); scale = null; $("tourbar").replaceChildren(); phase = "wait";
+  after(900, () => { if (rest.length) return weighNext(rest); weighEnd(); go(SPOT.counter, null, guestAim(true)); checkout(); });
+}
+function weighEnd() { scale = null; $("game").classList.remove("weighing"); if (run) $("tourbar").replaceChildren(); Shop3D.weigh(null); }
 
 /* ---------- الكاشير ---------- */
+const paying = on => { $("game").classList.toggle("paying", on); $("till").hidden = !on; Shop3D.shift(on ? .28 : 0); };
 const CASH = [200, 100, 50, 20, 10, 5, 1];
 let till = null;
 const cashOf = l => sum(l.map(x => x === "gum" ? 1 : x));
@@ -358,7 +393,7 @@ function payment(cost) {
   return split(pick(options));
 }
 function openTill() {
-  const cost = sum(order.want.map(w => PRODUCTS[w].price)), paid = payment(cost);
+  const cost = sum(order.want.map(priceOf)), paid = payment(cost);
   phase = "till"; route = []; lookAt(guestAim(true)); hush(); hintSection(); sound.cash(); left = Math.min(total, left + 14);
   till = { cost, paid, need: cashOf(paid) - cost, given: [], gum: 0, extra: 0, slips: 0 };
   sound.pick(); say(till.need ? pick(["اتفضل الفلوس.", "خد الفلوس أهي.", "الحساب كام؟ اتفضل."]) : "معايا الفلوس مظبوطة."); drawTill(); drawBag();
@@ -366,14 +401,14 @@ function openTill() {
 function drawTill() {
   const t = till, d = run.day, showSum = d <= 5 || up("كاشير إلكتروني") > 0, showNeed = d <= 3 || up("كاشير إلكتروني") > 1;
   const box = { ...run.drawer }; t.given.forEach(x => { if (x !== "gum") box[x]--; });
-  $("till").innerHTML = `<div class="bill">${order.want.map(w => `<div>${pic(w)}<span>${esc(w)}</span><b>${PRODUCTS[w].price}</b></div>`).join("")}
+  $("till").innerHTML = `<div class="bill">${order.want.map(w => `<div>${pic(w)}<span>${esc(w)}${weighed[w] ? ` <small>${weighed[w] / 1000} كجم</small>` : ""}</span><b>${priceOf(w)}</b></div>`).join("")}
       ${order.want.length > 1 || showNeed ? `<div class="tot"><span>الحساب</span><b>${showSum ? t.cost : "اجمع"}</b></div>` : ""}</div>
     <div class="paid"><span>دفع ${cashOf(t.paid)}</span><div>${t.paid.slice(0, 6).map(c => money(c)).join("")}</div>${showNeed ? `<b>الباقي ${t.need}</b>` : ""}</div>
     <div class="tray"><span>في إيدك ${cashOf(t.given)}</span><div>${t.given.map((c, i) => `<button data-back="${i}" aria-label="رجّع ${c === "gum" ? "لبانة" : c}">${money(c)}</button>`).join("")}</div></div>
-    <div class="drawer">${CASH.map(c => `<button data-cash="${c}" ${box[c] ? "" : "disabled"} aria-label="${egp(c)}">${money(c)}<small>${box[c]}</small></button>`).join("")}
-      <button data-cash="gum" ${t.gum ? "" : "disabled"} aria-label="لبانة">${money("gum")}<small>بجنيه</small></button></div>
+    <div class="drawer">${CASH.map(c => `<button data-cash="${c}" ${box[c] ? "" : "disabled"} aria-label="${egp(c)}">${money(c)}<small>${box[c]}</small><kbd>${CASH.indexOf(c) + 1}</kbd></button>`).join("")}
+      <button data-cash="gum" ${t.gum ? "" : "disabled"} aria-label="لبانة">${money("gum")}<small>بجنيه</small><kbd>8</kbd></button></div>
     <div class="pair"><button class="plain" id="nochange" ${t.gum || !t.need ? "disabled" : ""}>مافيش فكة</button><button class="big" id="done">${t.need ? "خد الباقي" : "متشكرين"}</button></div>`;
-  $("till").hidden = false;
+  paying(true);
 }
 function noChange() {
   const t = till, box = run.drawer;
@@ -403,8 +438,8 @@ const money = c => c === "gum" ? `<svg viewBox="0 0 60 34"><g transform="rotate(
 
 /* ---------- نهاية كل زبون ---------- */
 function finish(result, pay) {      // right | wrong | late
-  live = talking = false; timers = []; jobs = []; hush(); hintSection(); marks(); phase = "done"; if (near(SPOT.counter)) lookAt(guestAim()); $("till").hidden = true; $("map").hidden = true;
-  const c = CUSTOMERS[order.who], lines = c[result] || REPLIES[c.dialect][result], price = sum(order.want.map(w => PRODUCTS[w].price));
+  live = talking = false; timers = []; jobs = []; hush(); hintSection(); marks(); if (scale || phase === "wait") go(SPOT.counter, null, guestAim()); weighEnd(); phase = "done"; if (near(SPOT.counter)) lookAt(guestAim()); paying(false); $("map").hidden = true;
+  const c = CUSTOMERS[order.who], lines = c[result] || REPLIES[c.dialect][result], price = sum(order.want.map(priceOf));
   let wait = 1700, line = pick(lines);
   if (result === "right") {
     const ratio = left / total, kid = c.kid || order.who === "العيل";
@@ -487,20 +522,20 @@ requestAnimationFrame(frame);
 const ORD = ["الأول", "التاني"];
 const tourSteps = () => { const fr = r => units.filter(x => x.row === r), names = r => fr(r).filter(x => x.items.some(p => save.shelf[p] !== undefined)).map(x => x.name).join("، "), side = (r, k) => ({ x: fr(r)[k].x + 132, h: 78, y: fr(r)[k].y + 55 }), aisle = { x: MID, y: LANES.y[2] }; return [
   { at: SPOT.counter, aim: AIM.sign, text: `أهلًا يا ${save.name}! دي ${save.shop}. تعالى ألفّ معاك قبل ما نفتح.` },
-  { at: SPOT.counter, aim: { x: MID, h: 78, y: 170 }, text: "ده الكاونتر. الزبون بيقف قدامك ويطلب، وهنا بتسلّمه الطلب وتحاسبه." },
+  { at: SPOT.counter, aim: { x: MID, h: 78, y: 170 }, text: "ده الكاونتر. الزبون بيقف قدامك ويطلب، وهنا بتسلّمه الطلب وتحاسبه. والميزان اللي جنبك للخضار والفاكهة." },
   { at: SPOT.counter, aim: side(0, 0), to: side(0, 4), text: `وراك الصف الأول: ${names(0)}.` },
   { at: aisle, aim: side(1, 1), to: side(1, 3), text: `في الممر ده: ${names(1)}.` },
   { at: aisle, aim: side(2, 1), to: side(2, 3), text: "والباقي لسه فاضي: آيس كريم، شيبسي، جزارة، مكتبة… هتملاه واحدة واحدة من مكسبك." },
   { at: SPOT.pc, aim: AIM.pc, text: "من الكمبيوتر ده بتطلب البضاعة بالجملة، والعربية بتنزّلها قدام الباب." },
   { at: SPOT.store, aim: AIM.store, text: "وده المخزن. البضاعة الزيادة خزّنها هنا، ولما رف يفضى هات منها." },
   ...(save.boxes.length ? [{ act: "box", at: SPOT.door, aim: AIM.door, text: "أول عربية وصلت! المس كرتونة وشيلها، وبعدين دوس روح للرف ورصّها لحد ما تفضى." }] : []),
-  { text: "جرّب بنفسك: اسحب بصباعك عشان تبصّ حواليك، وحرّك العصاية اللي على الشمال عشان تمشي.", walk: true },
+  { text: document.body.classList.contains("touch") ? "جرّب بنفسك: اسحب بصباعك عشان تبصّ حواليك، وحرّك العصاية اللي على الشمال عشان تمشي." : "جرّب بنفسك: امشي بـ W A S D، ولفّ بالأسهم أو اسحب بالماوس.", walk: true },
   { map: true, text: "ولو تهت، دوس على الخريطة. المس أي مكان وهتروح له على طول." },
   { pick: "شاي", at: SPOT.counter, aim: side(0, 0), text: "جرّب تجيب طلب: المس الشاي في قسم المشروبات السخنة." },
   { end: true, text: "برافو! كده إنت جاهز. افتح المحل، الزباين على الباب." },
 ]; };
 function startTour() {
-  run = null; order = null; live = false; tidying = false; phase = "shop"; wake(); enterShop("tour"); $("face").innerHTML = who3d("keeper", "happy"); tourStep(0);
+  run = null; order = null; live = false; tidying = false; phase = "shop"; wake(); enterShop("tour"); if (rot) pop("لفّ الموبايل", "اللعبة بالعرض"); $("face").innerHTML = who3d("keeper", "happy"); tourStep(0);
 }
 function tourStep(i) {
   const s = tourSteps()[i]; touring = { i, pick: s.pick, act: s.act, walk: s.walk }; timers = []; $("map").hidden = !s.map;
@@ -517,7 +552,7 @@ function endTour() {
 /* ---------- الشاشات ---------- */
 let page = "";
 function show(name, html) {
-  page = name; $("screen").className = name; $("screen").innerHTML = html; $("screen").hidden = false; $("screen").scrollTop = 0;
+  page = name; $("screen").className = name; $("screen").innerHTML = html; $("screen").hidden = false; $("screen").scrollTop = 0; turnStage();
   const el = $("screen").querySelector(".pic");
   if (el) Shop3D.front(el, { shop: save.shop, awning: save.awning, decor: save.decor }); else if (name !== "pause") Shop3D.detach();
   if (!run && !tidying) $("game").hidden = true;
@@ -554,7 +589,7 @@ const screens = {
       <div class="money"><span>في الدرج <b>${egp(save.money)}</b></span>${save.debt ? `<span>على النوتة <b>${egp(save.debt)}</b></span>` : ""}</div>
       ${r ? `<button class="big" data-go="resume">كمّل يوم ${r.day}<small>واقف عند زبون ${r.i + 1} من ${r.queue.length}</small></button>`
           : `<button class="big" data-go="day" data-day="${next}">افتح المحل<small>يوم ${next}: ${dayConf(next).title}</small></button>`}
-      <div class="pair"><button class="plain tall" data-go="tidy">${icon.box}<span>رتّب المحل<small>${n ? `${n} كراتين عند الباب` : "الرفوف والمخزن"}</small></span></button><button class="plain tall" data-go="pc">${icon.pc}<span>الكمبيوتر<small>${low ? `${low} أصناف بتخلص` : "اطلب بضاعة"}</small></span></button></div>
+      <div class="pair"><button class="plain tall" data-go="tidy">${icon.box}<span>رتّب المحل<small>${n ? `${n === 1 ? "كرتونة واحدة" : n > 10 ? n + " كرتونة" : n + " كراتين"} عند الباب` : "الرفوف والمخزن"}</small></span></button><button class="plain tall" data-go="pc">${icon.pc}<span>الكمبيوتر<small>${low ? `${low} أصناف بتخلص` : "اطلب بضاعة"}</small></span></button></div>
       <nav><button data-go="days">${icon.days}الأيام</button><button data-go="upgrades">${icon.up}التطويرات</button><button data-go="decorate">${icon.decor}الزينة</button><button data-go="settings">${icon.gear}الإعدادات</button></nav></div>`);
   },
   days(b) {
@@ -589,23 +624,24 @@ const screens = {
     $("screen").querySelector(".tabs [aria-pressed=true]")?.scrollIntoView({ block: "nearest", inline: "center" });
   },
   arrived_() {
-    show("van", `<div class="box mid"><div class="crates">${save.boxes.slice(0, 9).map(b => boxPic(b[0])).join("")}</div><h1>العربية وصلت!</h1><p class="lead">${save.boxes.length} كراتين نزلت قدام الباب. رصّها على الرفوف عشان تتباع.</p>
-      <button class="big" data-go="tidy">يلا نرصّ</button><button class="plain" data-go="pc">اطلب تاني</button><button class="plain" data-go="home">ارجع للمحل</button></div>`);
+    show("van", `<div class="box mid split"><div class="crates">${save.boxes.slice(0, 9).map(b => boxPic(b[0])).join("")}</div><div><h1>العربية وصلت!</h1><p class="lead">${save.boxes.length} كراتين نزلت قدام الباب. رصّها على الرفوف عشان تتباع.</p>
+      <button class="big" data-go="tidy">يلا نرصّ</button><button class="plain" data-go="pc">اطلب تاني</button><button class="plain" data-go="home">ارجع للمحل</button></div></div>`);
   },
   settings() {
     const sw = (key, on, title, sub) => `<button class="row" role="switch" aria-checked="${on}" data-go="toggle" data-key="${key}"><span><strong>${title}</strong><small>${sub}</small></span><i class="switch"></i></button>`;
     show("settings", `${top_("الإعدادات")}<div class="box">${sw("muted", !save.muted, "الصوت", "كل أصوات اللعبة")}
       ${sw("novoice", !save.novoice, "كلام الزباين", "الزبون بيقول طلبه بصوته")}
+      ${sw("flip", save.flip, "اعكس اتجاه النظر", "لو عايز السحب يبقى بالعكس")}
       ${sw("calm", save.calm, "زباين هادية", "وقت أطول مع كل زبون")}
       <button class="row" data-go="rename"><span><strong>اسمك واسم البقالة</strong><small>${esc(save.name)}، ${esc(save.shop)}</small></span></button>
       <button class="row" data-go="tour"><span><strong>جولة في السوبر ماركت</strong><small>أماكن الأقسام كلها</small></span></button>
-      <button class="row" data-go="help"><span><strong>إزاي تلعب</strong><small>القواعد في خمس سطور</small></span></button>
+      <button class="row" data-go="help"><span><strong>إزاي تلعب</strong><small>القواعد وزراير الكمبيوتر</small></span></button>
       <button class="row danger" data-go="wipe"><span><strong>ابدأ من الأول</strong><small>بيمسح الفلوس والأيام والتطويرات والأسماء</small></span></button></div>`);
   },
   rename() {
     show("rename", `${top_("الأسماء")}<div class="box"><form data-form="rename">${field("newname", "اسمك", save.name, 14, "اكتب اسمك")}${field("newshop", "اسم البقالة", save.shop, 18, "اسم البقالة")}<p class="err" id="err"></p><button class="big">احفظ</button></form></div>`);
   },
-  help() { show("help", `${top_("إزاي تلعب")}<div class="box">${rules()}<button class="big" data-go="home">فهمت</button></div>`); },
+  help() { show("help", `${top_("إزاي تلعب")}<div class="box">${pcKeys()}${rules()}<button class="big" data-go="home">فهمت</button></div>`); },
   finale() {
     show("finale", `${front()}<div class="box"><h1>الأسبوع خلص!</h1><p class="lead">بقى كل الحارة بتقول: روحوا عند ${esc(save.name)}، ${esc(save.shop)}.</p>
       <div class="money"><span>القلوب <b>${Object.values(save.stars).reduce((a, b) => a + b, 0)} من ${Object.keys(save.stars).length * 3}</b></span><span>في الدرج <b>${egp(save.money)}</b></span></div>
@@ -623,36 +659,38 @@ const icon = {
   lock: `<svg class="lock" viewBox="0 0 24 24"><path d="M7 11V8q0-5 5-5t5 5v3" fill="none" stroke="#9cc9c6" stroke-width="2.5"/><rect x="4" y="11" width="16" height="11" rx="2" fill="#9cc9c6"/></svg>`,
 };
 const warnings = () => problems.length ? `<div class="warn">في غلط في content.js، والطلبات دي اتشالت: ${esc(problems.join(" / "))}</div>` : "";
+const pcKeys = () => `<div class="keys">${[["W A S D", "امشي"], ["← →", "لفّ"], ["ماوس", "اسحب وبصّ"], ["F", "هات اللي قدامك"], ["مسافة", "اتفضل أو كمّل"], ["R", "بصّ وراك"], ["M", "الخريطة"], ["P", "وقّف"], ["1 - 8", "فلوس الباقي"], ["0", "رجّع آخر حتة"], ["N", "مافيش فكة"], ["↑ ↓", "حطّ وشيل من الميزان"], ["Enter", "خد الباقي"]].map(([k, t]) => `<span><kbd>${k}</kbd>${t}</span>`).join("")}</div>`;
 const rules = () => `<ul class="how"><li>${pic("شاي")}<span>اسحب عشان تبصّ، والعصاية للمشي. المس أي حاجة على الرف تروح تجيبها، والمسها في الكيس ترجع.</span></li>
   <li>${HEART.replace("<svg", '<svg fill="#ff5a4a"')}<span>معاك 3 قلوب. طلب غلط أو صبر خلص بقلب.</span></li>
   <li>${pic("شوكولاتة")}<span>لما تخلص دوس "اتفضل" وحاسب الزبون. السرعة ليها بقشيش.</span></li>
+  <li>${Shop3D.img("s:scale")}<span>الخضار والفاكهة بالكيلو: سلّم الكيس، وبعدين حطّ على الميزان لحد ما يوصل الوزن المطلوب.</span></li>
   <li><i class="coinpic">${money("gum")}</i><span>إديله الباقي من الدرج. لو الفكة خلصت قول "مافيش فكة"، وكمّل الباقي لبان.</span></li>
   <li>${Shop3D.img("d:قطة")}<span>الفلوس بتطوّر بيها المحل وتزوّقه. واللي على النوتة بيتسدد اليوم اللي بعده.</span></li></ul>`;
 
 function intro(day) {
   const d = dayConf(day), few = expected(day);
-  show("intro", `<div class="box mid"><div class="trio">${shuffle(Object.keys(CUSTOMERS)).slice(0, 3).map(w => who3d(w, "happy")).join("")}</div>
+  show("intro", `<div class="box mid split"><div>
     <h1>يوم ${day}: ${d.title}</h1><p class="lead">${d.tip}</p>${save.stars[1] ? `<p>${d.customers} زباين النهارده.</p>` : rules()}
     ${few < d.customers ? `<p class="warn">البضاعة اللي على الرفوف تكفي ${few} زباين بس${few < 4 ? "، والمورّد هيسلّفك شوية حاجات" : ""}. اطلب من الكمبيوتر ورصّ عشان ييجي أكتر.</p>` : ""}
     ${save.run ? `<p class="warn">لو بدأت دلوقتي، يوم ${save.run.day} اللي واقف في نصه هيتلغي.</p>` : ""}
-    <button class="big" data-go="start" data-day="${day}">افتح المحل</button><button class="plain" data-go="home">ارجع</button></div>`);
+    </div><div><div class="trio">${shuffle(Object.keys(CUSTOMERS)).slice(0, 3).map(w => who3d(w, "happy")).join("")}</div><button class="big" data-go="start" data-day="${day}">افتح المحل</button><button class="plain" data-go="home">ارجع</button></div></div>`);
 }
 function endScreen() {
   const r = run, day = r.day, won = r.hearts > 0, low = lowStock(); run = null;
-  if (!won) return show("lose", `<div class="box mid"><div class="trio mad">${who3d(order.who, "mad")}</div><h1>المحل قفل بدري</h1>
+  if (!won) return show("lose", `<div class="box mid split"><div class="trio mad">${who3d(order.who, "mad")}</div><div><h1>المحل قفل بدري</h1>
       <p class="lead">خسرت القلوب التلاتة بعد ${r.i} زباين، وفلوس اليوم مش هتتحسب. البضاعة رجعت الرف.</p>
-      <button class="big" data-go="day" data-day="${day}">جرّب تاني</button><button class="plain" data-go="home">ارجع للمحل</button></div>`);
-  show("end", `<div class="box mid"><div class="center">${stars(Math.min(3, r.hearts))}</div><h1>${r.record ? "أحسن دخل ليك!" : `خلص يوم ${day}`}</h1>
+      <button class="big" data-go="day" data-day="${day}">جرّب تاني</button><button class="plain" data-go="home">ارجع للمحل</button></div></div>`);
+  show("end", `<div class="box mid split"><div><div class="center">${stars(Math.min(3, r.hearts))}</div><h1>${r.record ? "أحسن دخل ليك!" : `خلص يوم ${day}`}</h1>
     <p class="lead">رضّيت ${r.served} زباين من ${r.queue.length}.</p>
     <div class="sheet"><div><span>بيع</span><span>${egp(r.sales)}</span></div><div><span>بقشيش</span><span>${egp(r.tips)}</span></div>
     ${r.paid ? `<div><span>سيد سدّد النوتة القديمة</span><span>${egp(r.paid)}</span></div>` : ""}
     ${r.debt ? `<div class="later"><span>لسه على النوتة</span><span>${egp(r.debt)}</span></div>` : ""}
     ${r.loss ? `<div class="later"><span>باقي زيادة راح</span><span>${egp(r.loss)}-</span></div>` : ""}
     ${r.prize ? `<div><span>بقيت ${LEVELS[r.level].name}! هدية</span><span>${egp(r.prize)}</span></div>` : ""}
-    <div><span>دخل الدرج</span><span>${egp(r.total)}</span></div></div>
+    <div><span>دخل الدرج</span><span>${egp(r.total)}</span></div></div></div><div>
     ${low.length ? `<button class="plain tall" data-go="pcLow">${icon.pc}<span>${low.length} أصناف بتخلص<small>${low.slice(0, 3).join("، ")}${low.length > 3 ? "…" : ""}</small></span></button>` : ""}
     ${day !== WEEK ? `<button class="big" data-go="day" data-day="${day + 1}">يوم ${day + 1}</button>` : `<button class="big" data-go="finale">شوف نتيجة الأسبوع</button>`}
-    <div class="pair"><button class="plain" data-go="day" data-day="${day}">عيد اليوم</button><button class="plain" data-go="upgrades">التطويرات</button></div><button class="plain" data-go="home">ارجع للمحل</button></div>`);
+    <div class="pair"><button class="plain" data-go="day" data-day="${day}">عيد اليوم</button><button class="plain" data-go="upgrades">التطويرات</button></div><button class="plain" data-go="home">ارجع للمحل</button></div></div>`);
 }
 function pause() {
   if (!run || paused || phase === "done" && run.i >= run.queue.length) return;
@@ -696,10 +734,10 @@ $("screen").addEventListener("click", e => {
        if (!b.dataset.sure) { b.dataset.sure = 1; b.querySelector("strong").textContent = "متأكد؟ المس تاني عشان تمسح"; return; }
        Object.assign(save, fresh()); store(); screens.home();
      },
-     unpause() { paused = false; $("screen").hidden = true; Shop3D.attach($("view"), "shop"); },
+     unpause() { paused = false; $("screen").hidden = true; turnStage(); Shop3D.attach($("view"), "shop"); },
      mute() { save.muted = !save.muted; store(); b.textContent = save.muted ? "شغّل الصوت" : "اقفل الصوت"; if (!save.muted) sound.right(); } })[b.dataset.go]();
 });
-const keepScroll = fn => { const y = $("screen").scrollTop; fn(); $("screen").scrollTop = y; };
+const scrolls = () => [$("screen"), ...$("screen").querySelectorAll(".box,.list,.tabs")], keepScroll = fn => { const y = scrolls().map(e => e.scrollTop); fn(); scrolls().forEach((e, i) => { if (y[i]) e.scrollTop = y[i]; }); };
 $("screen").addEventListener("input", e => { if (e.target.id === "newshop") Shop3D.frontSign(e.target.value); });
 $("screen").addEventListener("submit", e => {
   e.preventDefault();
@@ -711,35 +749,68 @@ $("screen").addEventListener("submit", e => {
   if (f === "shop" && !save.toured) startTour(); else screens[{ name: "askShop", shop: "home", rename: "settings" }[f]]();
 });
 $("items").addEventListener("click", e => { const b = e.target.closest("[data-p]"); if (b) drop(b.dataset.p); });
-const hitAt = e => { const r = $("view").getBoundingClientRect(); return Shop3D.pick(e.clientX - r.left, e.clientY - r.top); };
+// الموبايل لو ماسكه بالطول، اللعبة بتترسم نايمة بالعرض، فاللمسة لازم تتلف معاها
+let rot = false; const turned = (x, y) => rot ? { x: y, y: -x } : { x, y };
+function turnStage() {
+  rot = innerHeight > innerWidth && matchMedia("(pointer:coarse)").matches && !($("screen").hidden === false && (!save.shop || $("screen").querySelector("input")));
+  document.body.classList.toggle("rot", rot); Shop3D.fit();
+}
+const hitAt = e => { const r = $("view").getBoundingClientRect(), p = turned(e.clientX - (rot ? r.right : r.left), e.clientY - r.top); return Shop3D.pick(p.x, p.y); };
 const canWalk = () => !paused && (run && phase === "shop" || touring?.pick || touring?.walk || canStack()), canLook = () => !paused && (run && phase === "shop" || touring || tidying);
-const walkHere = h => { const s = h.unit || h.p && home[h.p]; jobs = []; marks(); drawBag(); go(s ? { x: s.x + UNIT.w / 2, y: frontOf(s) } : { x: h.x, y: h.y }, null, s ? { x: s.x + UNIT.w / 2, h: 60, y: s.y + 55 } : null); };
+const ROW_AIM = s => standOff(s) === STAND ? 88 : 52;
+const walkHere = h => { const s = h.unit || h.p && home[h.p]; jobs = []; marks(); drawBag(); go(s ? { x: s.x + UNIT.w / 2, y: frontOf(s) } : { x: h.x, y: h.y }, null, s ? { x: s.x + UNIT.w / 2, h: ROW_AIM(s), y: s.y + 55 } : null); };
 // سحب = بصّ حواليك. لمسة = هات الحاجة أو امشي هنا.
 let drag = null;
-$("view").addEventListener("pointerdown", e => { if (drag || !canLook() || e.target.closest("#map,#till,button,#stick")) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY, far: 0 }; });
+$("view").addEventListener("pointerdown", e => { if (drag || e.button || !canLook() || e.target.closest("#map,#till,button,#stick")) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY, far: 0 }; });
 addEventListener("pointermove", e => {
-  if (drag?.id !== e.pointerId) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.far += Math.hypot(dx, dy); drag.x = e.clientX; drag.y = e.clientY; if (drag.far < 9) return;
-  me.free = true; me.yaw += dx * .0055; me.pitch = clamp(me.pitch + dy * .0045, -1.15, .6);
+  if (drag?.id !== e.pointerId) return; const { x: dx, y: dy } = turned(e.clientX - drag.x, e.clientY - drag.y); drag.far += Math.hypot(dx, dy); drag.x = e.clientX; drag.y = e.clientY; if (drag.far < 9) return;
+  const k = save.flip ? -1 : 1; me.free = true; me.yaw -= dx * .0055 * k; me.pitch = clamp(me.pitch - dy * .0045 * k, -1.15, .6);   // يمين = بصّ يمين، فوق = بصّ فوق
 });
 const drop_ = tap => e => {
-  if (drag?.id !== e.pointerId) return; const d = drag; drag = null; if (!tap || d.far >= 9 || !canWalk()) return; const h = hitAt(e);
-  canStack() ? tapStock(h) : h.p ? want(h.p) : walkHere(h);
+  if (drag?.id !== e.pointerId) return; const d = drag; drag = null; if (tap && d.far < 9 && canWalk()) tapAt(hitAt(e));
 };
+const tapAt = h => canStack() ? tapStock(h) : h.p ? want(h.p) : walkHere(h);
 addEventListener("pointerup", drop_(true)); addEventListener("pointercancel", drop_(false));
+// الميزان: المس القفص تحطّ، والمس الكفة تشيل
+$("view").addEventListener("click", e => { if (phase !== "weigh" || !scale || e.target.closest("button,#map")) return; const h = hitAt(e).scale; if (h === "crate") weighOn(); else if (h === "pan") weighOff(); });
 // عصاية المشي، وأسهم الكيبورد للي على كمبيوتر
 const nub = $("stick").firstElementChild; let stickId = null;
-const push = e => { const r = $("stick").getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left - R) / R, y = (e.clientY - r.top - R) / R; const d = Math.max(1, Math.hypot(x, y)); x /= d; y /= d; stick = { x, y }; nub.style.transform = `translate(${x * 30}px,${y * 30}px)`; };
+const push = e => { const r = $("stick").getBoundingClientRect(), R = r.width / 2; let { x, y } = turned((e.clientX - r.left - R) / R, (e.clientY - r.top - R) / R); const d = Math.max(1, Math.hypot(x, y)); x /= d; y /= d; stick = { x, y }; nub.style.transform = `translate(${x * 30}px,${y * 30}px)`; };
 const grab = () => { if (!canWalk()) return false; route = []; goal = null; jobs = []; marks(); drawBag(); me.free = true; return true; };
 $("stick").addEventListener("pointerdown", e => { if (!grab()) return; stickId = e.pointerId; $("stick").setPointerCapture(e.pointerId); push(e); });
 $("stick").addEventListener("pointermove", e => { if (e.pointerId === stickId) push(e); });
 for (const t of ["pointerup", "pointercancel"]) $("stick").addEventListener(t, () => { stickId = null; stick = null; nub.style.transform = ""; });
-const KEYS = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] }, held = new Set();
-const keys = () => { const l = [...held].map(k => KEYS[k]); stick = l.length ? { x: clamp(sum(l.map(k => k[0])), -1, 1), y: clamp(sum(l.map(k => k[1])), -1, 1) } : null; };
-addEventListener("keydown", e => { if (!KEYS[e.code] || e.target.tagName === "INPUT" || !$("screen").hidden || e.repeat || !grab()) return; held.add(e.code); keys(); });
-addEventListener("keyup", e => { if (held.delete(e.code)) keys(); }); addEventListener("blur", () => { held.clear(); stick = null; });
+/* ---------- الكمبيوتر: كيبورد وماوس ---------- */
+const KEYS = { ArrowUp: [0, -1, 0], KeyW: [0, -1, 0], ArrowDown: [0, 1, 0], KeyS: [0, 1, 0], KeyA: [-1, 0, 0], KeyD: [1, 0, 0], ArrowLeft: [0, 0, 1], KeyQ: [0, 0, 1], ArrowRight: [0, 0, -1], KeyE: [0, 0, -1] }, held = new Set();
+const keys = () => { const l = [...held].map(k => KEYS[k]), at = i => clamp(sum(l.map(k => k[i])), -1, 1); stick = at(0) || at(1) ? { x: at(0), y: at(1) } : null; spin = at(2); };
+const press = sel => { const b = document.querySelector(sel); if (b && !b.disabled) b.click(); };
+const touchy = on => document.body.classList.toggle("touch", on); touchy(matchMedia("(pointer:coarse)").matches);
+addEventListener("pointerdown", e => touchy(e.pointerType !== "mouse"));
+addEventListener("click", e => { if (e.detail && document.activeElement?.tagName === "BUTTON") document.activeElement.blur(); });   // عشان المسافة ماتدوسش آخر زرار تاني
+addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" || e.ctrlKey || e.metaKey || e.altKey) return;
+  const c = e.code, go_ = c === "Space" || c === "Enter" || c === "NumpadEnter", num = /^(?:Digit|Numpad)([0-9])$/.exec(c)?.[1];
+  if (go_ && document.activeElement?.tagName === "BUTTON") return;      // اللي بيتنقّل بـTab
+  if (!$("screen").hidden) { if (e.repeat) return; if (page === "pause" && (c === "Escape" || c === "KeyP")) press("#screen [data-go=unpause]"); else if (go_ && page !== "pc") { e.preventDefault(); press("#screen .big"); } return; }
+  if ($("game").hidden) return;
+  const use = go_ || num || KEYS[c] || ["KeyF", "KeyM", "KeyR", "KeyP", "KeyN", "Escape", "Backspace", "Equal", "Minus", "NumpadAdd", "NumpadSubtract"].includes(c); if (!use) return;
+  e.preventDefault(); if (e.repeat && phase !== "weigh") return; touchy(false);
+  if (phase === "till" && run && !$("till").hidden) {
+    if (go_) press("#done"); else if (c === "KeyN") press("#nochange"); else if (c === "Backspace" || num === "0") press("#till .tray div button:last-child");
+    else if (num) press(`#till .drawer button:nth-child(${num})`); else if (c === "KeyP" || c === "Escape") pause(); return;
+  }
+  if (phase === "weigh" && run) { if (go_) weighDone(); else if (["ArrowUp", "KeyW", "Equal", "NumpadAdd"].includes(c)) weighOn(); else if (["ArrowDown", "KeyS", "Minus", "NumpadSubtract", "Backspace"].includes(c)) weighOff(); else if (c === "KeyP" || c === "Escape") pause(); return; }
+  if (KEYS[c]) { const t = KEYS[c][2]; if (t ? !canLook() : !grab()) return; if (t) me.free = true; held.add(c); return keys(); }
+  if (c === "KeyM") press("#mapbtn"); else if (c === "KeyR") press("#turn180");
+  else if (c === "Escape" && !$("map").hidden && !touring?.map) $("map").hidden = true;
+  else if (c === "Escape" || c === "KeyP") pause();
+  else if (c === "KeyF") { if (canWalk() && $("map").hidden) tapAt(Shop3D.pick($("view").clientWidth / 2, $("view").clientHeight / 2)); }
+  else if (go_) press(run ? "#give" : "#tourbar .big");
+});
+addEventListener("keyup", e => { if (held.delete(e.code)) keys(); }); addEventListener("blur", () => { held.clear(); stick = null; spin = 0; });
 $("turn180").addEventListener("click", () => { if (!canLook()) return; lookAt({ x: me.x - Math.sin(me.yaw) * 200, h: 80, y: me.y - Math.cos(me.yaw) * 200 }); });
 $("view").addEventListener("scroll", () => $("view").scrollTo(0, 0));
-addEventListener("resize", () => { Shop3D.fit(); });
+addEventListener("resize", turnStage);
 $("give").addEventListener("click", () => {
   if (!live || phase !== "shop" || talking || paused || !(inBag.length || jobs.length) || jobs.includes(GIVE)) return;
   jobs.push(GIVE); if (jobs.length === 1) nextJob(); drawBag();
@@ -766,7 +837,7 @@ $("till").addEventListener("click", e => {
 });
 $("tourbar").addEventListener("click", e => {
   const t = e.target.closest("[data-t]")?.dataset.t; if (!t) return;
-  ({ next: () => tourStep(touring.i + 1), end: endTour, all: stackAll, lift: () => go(SPOT.door, () => save.boxes.length && lift("door", save.boxes.at(-1)[0]), AIM.door), home: () => screens.home(), put: toShelf, pc: () => go(SPOT.pc, () => screens.pc(), AIM.pc), keep: () => go(SPOT.store, keepBox, AIM.store) })[t]();
+  ({ on: weighOn, off: weighOff, weighed: weighDone, next: () => tourStep(touring.i + 1), end: endTour, all: stackAll, lift: () => go(SPOT.door, () => save.boxes.length && lift("door", save.boxes.at(-1)[0]), AIM.door), home: () => screens.home(), put: toShelf, pc: () => go(SPOT.pc, () => screens.pc(), AIM.pc), keep: () => go(SPOT.store, keepBox, AIM.store) })[t]();
 });
 
 $("bag").insertAdjacentHTML("afterbegin", BAG);
