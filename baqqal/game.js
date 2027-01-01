@@ -204,7 +204,7 @@ function startTidy() {
 function tidyHelp() {
   const h = save.hand, free = [...save.boxes, ...save.store].length;
   if (h) { talk(unpacking ? `المس الرف تاني وحطّ كمان. فاضل ${h[1]} في الكرتونة.` : `كرتونة ${h[0]} في إيدك. رفّها في قسم ${home[h[0]].name}، امشي ورا السهم.`); hintSection([h[0]]); }
-  else if (save.boxes.length) { talk(`عندك ${save.boxes.length} كراتين عند الباب. المس كرتونة عشان تشيلها وترصّها.`); hintSection([{ x: SPOT.door.x, y: 200, h: 150 }]); }
+  else if (save.boxes.length) { talk(`${save.boxes.length === 1 ? "عندك كرتونة واحدة" : `عندك ${save.boxes.length} ${save.boxes.length > 10 ? "كرتونة" : "كراتين"}`} عند الباب. المس كرتونة عشان تشيلها وترصّها.`); hintSection([{ x: SPOT.door.x, y: 200, h: 150 }]); }
   else if (free) { talk("مفيش حاجة عند الباب. في كراتين في المخزن، المس واحدة لو رف فضي."); hintSection([{ x: SPOT.store.x, y: 120, h: 210 }]); }
   else { talk("كل حاجة مرصوصة. محتاج بضاعة؟ المس الكمبيوتر واطلب."); hintSection([{ x: SPOT.pc.x, y: 200, h: 140 }]); }
   const at = h && near(places[h[0]]), put = `<button class="big" data-t="put">${at ? "حطّ على الرف" : "روح للرف"}</button>`;

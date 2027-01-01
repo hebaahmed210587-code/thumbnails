@@ -220,7 +220,7 @@ function printBox(n, w, h, img, foam) {      // وش الكرتونة: اسم ا
   if (!foam) { x.fillStyle = "rgba(90,55,20,.07)"; for (let i = 0; i < 256; i += 6) x.fillRect(i, 0, 2, H); }
   x.fillStyle = lum(c1) > .85 ? "#1f6fc4" : c1; x.fillRect(0, H * .2, 256, H * .5); word(x, brand, img ? 100 : 128, H * .47, img ? 175 : 230, H * .42, "#fff");
   if (img) { x.fillStyle = "#fff"; x.beginPath(); x.arc(216, H * .45, H * .21, 0, 7); x.fill(); x.drawImage(img, 216 - H * .18, H * .27, H * .36, H * .36); }
-  x.fillStyle = "#3b2417"; x.font = `${Math.round(H * .13)}px Lalezar, Tahoma`; x.textBaseline = "middle"; x.direction = "rtl"; x.textAlign = "right"; x.fillText(foam ? "يحفظ مبرّد" : `${n}   24 قطعة`, 248, H * .86);
+  x.fillStyle = "#3b2417"; x.font = `${Math.round(H * .13)}px Lalezar, Tahoma`; x.textBaseline = "middle"; x.direction = "rtl"; x.textAlign = "right"; x.fillText(foam ? "يحفظ مبرّد" : `${n}   ${BOX_COUNT} قطع`, 248, H * .86);
   for (let i = 0; i < 16; i++) x.fillRect(10 + i * 4, H * .78, 1 + i % 3, H * .16); return texture(c);
 }
 async function crate(n) {             // group فيه lid: اللي بيتشال لما الكرتونة تتفتح
