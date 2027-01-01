@@ -44,4 +44,13 @@ const PACKS = {
   "هريسة": ["tubecan", "#d8201a", "#ffe23a", "chili"], "مقروض": ["bigbox", "#c98a3a", "#7a2a10", "date"], "دقلة نور": ["bigbox", "#e0a03a", "#1d6b3a", "date"], "حمّود": ["soda", "#ffffff", "#d8201a", "lemon"], "بقلاوة": ["bigbox", "#1e5fa8", "#ffd23a", "wafer"], "زعفران": ["spice", "#c8141f", "#ffd23a", "flower"],
 };
 // شكل وحدة العرض لكل قسم: shelf رف، fridge تلاجة واقفة، freezer فريزر بيتفتح من فوق، meat تلاجة لحوم، produce خضار وفاكهة
-const FIXTURES = { "التلاجة": "fridge", "مشروبات": "fridge", "حاجة ساقعة": "fridge", "الفريزر": "freezer", "آيس كريمات": "freezer", "الجزارة والسمك": "meat", "خضار": "produce", "خضار أخضر": "produce", "فاكهة": "produce", "فاكهة الموسم": "produce" };
+const FIXTURES = { "التلاجة": "fridge", "مية وعصير": "fridge", "حاجة ساقعة": "fridge", "الفريزر": "freezer", "آيس كريم": "freezer", "الجزارة والسمك": "meat", "خضار": "produce", "خضار أخضر": "produce", "فاكهة": "produce", "فاكهة الموسم": "produce" };
+// مكان كل صنف في القسم. الرف والتلاجة: 3 عواميد × 4 أدوار بتتقسم على الأصناف. الفريزر والخضار: صف ورا وصف قدام.
+function PLAN(name) {
+  const n = SECTIONS[name].length, tall = ["shelf", "fridge"].includes(FIXTURES[name] || "shelf"), up = Math.ceil(n / 2);
+  return SECTIONS[name].map((_, i) => {
+    if (!tall) { const front = i >= up, k = front ? n - up : up, j = front ? i - up : i; return { x: 258 - (j + .5) * 252 / k, w: 252 / k - 3, front }; }
+    const col = i % 3, r = Math.floor(i / 3), k = Math.ceil((n - col) / 3);
+    return { x: 216 - 84 * col, w: 81, t: { 1: [[0, 1, 2, 3]], 2: [[0, 1], [2, 3]], 3: [[0, 1], [2], [3]], 4: [[0], [1], [2], [3]] }[k][r] };
+  });
+}

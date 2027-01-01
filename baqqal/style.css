@@ -143,11 +143,6 @@ input:focus-visible{outline:4px solid var(--sun)}
 #mapbtn{position:absolute;right:10px;bottom:10px;z-index:6;display:flex;align-items:center;gap:6px;background:var(--deep);color:#fff;border-radius:14px;min-height:48px;padding:0 12px 0 14px;box-shadow:0 3px 0 rgba(0,0,0,.3)}
 #mapbtn svg{width:30px}
 #map{position:absolute;inset:0;z-index:5;background:#efd9b4;padding:8px 8px 66px;display:flex;flex-direction:column;gap:6px;cursor:default}
-#map p{margin:0;text-align:center;font-size:15px}
-#map .grid{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:7px}
-#map button{border-radius:10px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:3px 1px;overflow:hidden}
-#map .t3{height:30px;flex:0 1 30px;min-height:0}
-#map span{font-size:13px;line-height:1.1;text-align:center}
 #map .here{outline:4px solid var(--red)}
 #game{position:relative}
 #till{position:absolute;z-index:7;inset:auto 0 0;max-height:calc(100% - 200px);overflow-y:auto;background:var(--deep);color:#fff;border-radius:20px 20px 0 0;padding:12px 12px calc(12px + var(--sb));display:grid;gap:9px;box-shadow:0 -6px 0 var(--wood)}
@@ -178,8 +173,8 @@ input:focus-visible{outline:4px solid var(--sun)}
 .tour header,.tour #patience,.tour footer,.tour #mapbtn{display:none!important}
 #game.tour{grid-template-rows:auto minmax(0,1fr) auto}
 .tour #tourbar{display:flex}
-.home nav{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.home nav button{font-size:14px;padding:9px 0 7px}
+.home nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.home nav button{font-size:13px;padding:9px 0 7px}
 .rank{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:center}
 .rank b{font:400 24px/1 Lalezar,Tahoma,sans-serif}
 .rank div{height:12px;border-radius:6px;background:#073b3a;overflow:hidden}
@@ -202,9 +197,6 @@ input:focus-visible{outline:4px solid var(--sun)}
 .tidy #tourbar{display:flex}
 #tourbar button{flex:1;padding-inline:8px}
 #tourbar .big{min-height:52px;font-size:23px}
-#map .spots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
-#map .spots button{background:#5b2a12;min-height:44px;font-size:14px}
-#map .none{opacity:.5}
 .tall{display:flex;align-items:center;gap:10px;padding:8px 12px;text-align:start;line-height:1.3}
 .tall svg{width:34px;flex:none}
 .tall small{display:block;font-size:13px;color:#d5efed}
@@ -241,7 +233,6 @@ input:focus-visible{outline:4px solid var(--sun)}
 #turn180 svg{width:30px}
 #count,#cash{white-space:nowrap}
 @media(max-width:375px){header{gap:8px;padding-inline:8px}#cash{font-size:20px;padding-inline:9px}#count{font-size:15px}}
-#map .grid{overflow-y:auto;grid-auto-rows:minmax(64px,1fr)}
 
 
 /* ---------- اللعبة بالعرض ---------- */
@@ -289,11 +280,8 @@ body:not(.touch) #stick{display:none}
   #mapbtn{right:calc(10px + var(--sr));bottom:calc(10px + var(--sb))}
   #turn180{right:calc(10px + var(--sr));bottom:calc(68px + var(--sb))}
   #pop{top:44%}
-  #map{display:grid;grid-template:auto minmax(0,1fr)/132px minmax(0,1fr);gap:8px;padding:calc(106px + var(--st)) calc(10px + var(--sr)) calc(8px + var(--sb)) calc(10px + var(--sl))}
-  #map p{display:none}
-  #map .spots{grid-area:1/1/3/2;grid-template-columns:1fr;grid-auto-rows:minmax(0,44px);align-content:start;padding-bottom:56px;gap:5px}
-  #map .spots button{min-height:0}
-  #map .grid{grid-area:1/2/3/3;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));grid-auto-rows:60px}
+  #map{display:grid;grid-template:minmax(0,1fr)/186px minmax(0,1fr);gap:10px;padding:calc(106px + var(--st)) calc(10px + var(--sr)) calc(8px + var(--sb)) calc(10px + var(--sl))}
+  #map .side{padding-bottom:54px}
   /* الحساب على الشمال والزبون على اليمين */
   #till{inset:0 auto 0 0;width:56%;max-width:640px;max-height:none;border-radius:0 20px 20px 0;box-shadow:6px 0 0 var(--wood);align-content:center;gap:7px;padding:calc(8px + var(--st)) 12px calc(8px + var(--sb)) calc(12px + var(--sl))}
   .bill div{min-height:28px;line-height:1.2}
@@ -354,3 +342,43 @@ body:not(.touch) #stick{display:none}
 .touch #tourbar kbd{display:none}
 #tourbar kbd{position:static;display:inline-block;margin-inline-start:8px}
 @container stage (orientation:landscape) and (min-height:600px){#order,footer,#screen>*,#till,#tourbar,#map{zoom:1.35}}
+/* دليل الأقسام */
+#map button,.finder button{color:#fff;border-radius:10px;font-weight:700}
+.side{display:flex;flex-direction:column;gap:6px;overflow-y:auto;min-height:0}
+.spots{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.spots button{background:#5b2a12;min-height:36px;font-size:13px}
+.zones{display:flex;flex-direction:column;gap:5px;overflow-y:auto;min-height:0}
+.zones button{min-height:36px;font-size:14px;display:flex;align-items:center;gap:8px;padding:0 8px;flex:none}
+.zones b,.guide h3 b{background:#ffd23a;color:#33202a;border-radius:50%;width:24px;height:24px;display:grid;place-items:center;font-size:14px;flex:none}
+.guide{overflow-y:auto;min-height:0;position:relative;display:flex;flex-direction:column;gap:12px;flex:1}
+.guide section{display:grid;gap:6px}
+.guide h3{margin:0;display:flex;align-items:center;gap:8px;font:400 20px/1.2 Lalezar,sans-serif;background:var(--z);color:#fff;border-radius:10px;padding:5px 10px}
+.guide section>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:6px}
+.guide article{background:#fff;border-radius:12px;padding:6px;display:grid;gap:5px;align-content:start}
+.guide article>button{background:var(--z)!important;display:flex;align-items:center;gap:8px;min-height:38px;padding:2px 8px;font-size:15px;text-align:start}
+.guide article>button img{width:30px;height:30px;object-fit:contain}
+.guide p{margin:0;display:flex;flex-wrap:wrap;gap:4px}
+.guide p button{background:#f0e3cb!important;color:#33202a!important;font-size:13px;font-weight:600;min-height:32px;padding:2px 9px;border-radius:8px!important}
+.guide p .none{color:#6d5d55!important;background:#f3eee4!important}
+.guide p .here{background:#ffd23a!important;outline:3px solid var(--red)}
+.finder{flex:1;min-height:0;display:grid;gap:10px;padding:10px;grid-template:auto minmax(0,1fr)/1fr}
+#game:has(#map:not([hidden])) footer,#game:has(#map:not([hidden])) #stick{visibility:hidden}
+#game:not(.tour):has(#map:not([hidden])) #tourbar{visibility:hidden}
+@container stage (orientation:landscape){
+  .finder{grid-template:minmax(0,1fr)/186px minmax(0,1fr)}
+  #map .zones{display:grid;grid-template-columns:1fr 1fr}
+  #map .zones button{font-size:12.5px;gap:5px;padding:0 5px;text-align:start;line-height:1.1}
+  #map .zones b{width:20px;height:20px;font-size:12px}
+  .tidy #tourbar{position:absolute;bottom:0;width:auto;left:calc(12px + var(--sl));right:calc(160px + var(--sr));max-width:520px}
+  .touch .tidy #tourbar,.touch.tidy #tourbar,.tidy.touch #tourbar{left:calc(138px + var(--sl));gap:7px}
+  .touch .tidy #tourbar button,.touch.tidy #tourbar button,.tidy.touch #tourbar button{font-size:16px;padding-inline:4px}
+  .tour #map{padding-bottom:calc(70px + var(--sb))}
+}
+#here{position:absolute;left:calc(10px + var(--sl));top:calc(98px + var(--st));z-index:4;max-width:150px;color:#fff;border-radius:10px;padding:5px 12px;font-weight:700;font-size:16px;line-height:1.2;box-shadow:0 2px 0 rgba(0,0,0,.25);pointer-events:none}
+.tidy #here,.tour #here{top:calc(12px + var(--st))}
+.paying #here,.weighing #here,#game:has(#map:not([hidden])) #here{display:none}
+.joking #tourbar{display:flex}
+.joking footer,.joking #mapbtn,.joking #turn180,.joking #stick,.joking #aim,.joking #here{display:none}
+.joking #tourbar button{font-size:17px;line-height:1.25;min-height:56px;padding:6px 12px;background:#fff;color:var(--ink);border:3px solid var(--sun)}
+@container stage (orientation:landscape){.joking #tourbar{width:min(100%,560px)}}
+.joking #pop{top:74%}

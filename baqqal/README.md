@@ -5,4 +5,4 @@
 - `content.js`: المنتجات والأسعار والزباين والطلبات والأيام. ده الملف اللي بيتعدّل.
 - `packs.js`: شكل ولون عبوة كل منتج.
 - `game.js`: منطق اللعبة. `shop3d.js`: المحل والكاميرا. `models.js`: العبوات والكراتين. `people.js`: حركة الشخصيات.
-- `people/`: الشخصيات، متعدّلة من Microsoft Rocketbox (رخصة MIT، في الفولدر). `voice/`: أصوات الزباين. `lib/`: three.js.
+- `people/`: الشخصيات، متعدّلة من Microsoft Rocketbox (رخصة MIT، في الفولدر). `voice/`: أصوات الزباين (VoiceTut-TTS، رخصة Apache-2.0). `lib/`: three.js.

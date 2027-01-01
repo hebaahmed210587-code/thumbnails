@@ -38,9 +38,10 @@ function board(text, w, h, bg, fg = "#fff", border) {   // يافطة مكتوب
 // الرفوف والتلاجات الواقفة 4 أدوار: كل صنف واخد دورين فوق بعض. الفريزر واللحوم والخضار واطيين وبتبصّ فيهم من فوق.
 const TIER = [120, 83, 46, 9], PITCH = 37, HEAD = 157;
 const tall = s => ["shelf", "fridge"].includes(FIXTURES[s.name] || "shelf");
-const pairOf = depth => i => [216 - 84 * (i % 3), i < 3 ? TIER[0] : TIER[2], 83, 0, "tiers", depth];
-const pairTags = i => (i < 3 ? [0, 1] : [2, 3]).map(t => [TIER[t] - 4.2, 107.2, -.12]);
-const spots = (top, low) => i => [216 - 84 * (i % 3), ...(i < 3 ? top : low)];
+const backed = s => s.last ? [cube(264, HEAD, 3, "#a9692d", 132, HEAD / 2, 1.5), cube(264, 4, 4, "#ffd23a", 132, HEAD - 8, 1.5)] : [];
+const pairOf = depth => q => [q.x, TIER[q.t[0]], 83, 0, "tiers", depth];
+const pairTags = q => q.t.map(t => [TIER[t] - 4.2, 107.2, -.12]);
+const spots = (top, low) => q => [q.x, ...(q.front ? low : top)];
 const head = (c, z, d) => [cube(264, 25, d, c, 132, HEAD + 12.5, z), cube(264, 2, d + 1, "#ffd23a", 132, HEAD + 1, z), cube(264, 2, d + 1, "#ffd23a", 132, HEAD + 24, z)];
 const backWall = (c, from, tint) => [cube(264, HEAD - from, 5, tint, 132, (HEAD + from) / 2, 3), cube(5, HEAD - from, 9, "#aeb9c0", 3, (HEAD + from) / 2, 5), cube(5, HEAD - from, 9, "#aeb9c0", 261, (HEAD + from) / 2, 5), ...head(c, 6, 10)];
 const FIX = {
@@ -67,7 +68,7 @@ const FIX = {
     for (const [x, y, r] of [[34, 126, 9], [86, 104, 6], [150, 130, 7], [196, 102, 9], [238, 128, 6], [118, 84, 5], [226, 78, 5], [30, 82, 5]]) for (let i = 0; i < 3; i++) g.push(cube(r * 2, 1.4, .6, "#a9dcf0", x, y, 6, 0, 0, i * Math.PI / 3));   // ندف تلج
     for (let i = 0; i < 46; i++) g.push(cube(6, 2.4, 5, i % 2 ? "#ffffff" : "#e3f6fd", (i * 53) % 240 + 12, 21.4, (i * 29) % 86 + 14, i, i * 2, 0));
     const lids = [0, 1].map(i => { const l = new T.Group(), p = new T.Mesh(new T.PlaneGeometry(126, 94), glass(.12)); p.rotation.x = -Math.PI / 2; p.position.z = 49; p.renderOrder = 7; const k = new T.Mesh(new T.PlaneGeometry(9, 86), new T.MeshBasicMaterial({ color: "#fff", transparent: true, opacity: .22, depthWrite: false })); k.rotation.set(-Math.PI / 2, 0, .3); k.position.set(-30, .5, 49); k.renderOrder = 8; l.add(p, k, mesh([cube(128, 2, 3, "#7f8d96", 0, 0, 96), cube(128, 2, 3, "#7f8d96", 0, 0, 2), cube(3, 2, 96, "#7f8d96", 62.5, 0, 49), cube(3, 2, 96, "#7f8d96", -62.5, 0, 49), cube(30, 3, 3, "#d93a28", 0, 1.6, 96)])); l.position.set(i ? 196 : 68, 56, 8); return l; });
-    return { parts: g, extra: lids, lids, slot: spots([24, 32, -.8, "lean", 42], [22, 82, -.8, "lean", 42]), tags: i => [i < 3 ? [74, 6.6, 0] : [40, 110.4, 0]], sign: 11.8 };
+    return { parts: g, extra: lids, lids, slot: spots([24, 32, -.8, "lean", 42], [22, 82, -.8, "lean", 42]), tags: q => [q.front ? [40, 110.4, 0] : [74, 6.6, 0]], sign: 11.8 };
   },
   meat(c) {
     const st = "#dfe6ea", g = [cube(264, 34, 110, "#f4f8fa", 132, 17, 55), cube(264, 8, 112, "#3d4a52", 132, 4, 55), cube(262, 9, 1.4, c, 132, 15, 110.6), cube(5, 60, 110, st, 2.5, 34, 55), cube(5, 60, 110, st, 261.5, 34, 55), cube(252, 2, 54, "#eafaff", 132, 52, 30, .24), cube(252, 2, 52, "#eafaff", 132, 37, 81, .24), cube(252, 11, 2, st, 132, 43, 56), ...backWall(c, 40, "#f4f8fa"), cube(256, 3, 26, st, 132, 112, 17), cube(246, 1.6, 8, "#ffd9cf", 132, 110, 20)];
@@ -75,28 +76,28 @@ const FIX = {
     for (let i = 0; i < 90; i++) { const a = (i * 47) % 250 + 7, b = (i * 31) % 96 + 8; g.push(cube(6, 3, 5, i % 2 ? "#ffffff" : "#d5f1fb", a, 59 - b * .21, b, i, i * 2, 0)); }
     for (let i = 0; i < 26; i++) g.push(ball(2.6, i % 2 ? "#3d9a4b" : "#5bb04a", 10 + i * 9.8, 47.5, 54.5, [1.5, .8, .8], 0, 5));   // بقدونس بين الصفين
     const p = new T.Mesh(new T.PlaneGeometry(256, 24), glass(.1)); p.position.set(132, 50, 110); p.rotation.x = -.2; p.renderOrder = 7;
-    return { parts: g, extra: [p], slot: spots([56, 32, -1.15, "lay", 48], [41, 82, -1.15, "lay", 46]), tags: i => [i < 3 ? [97, 7, 0] : [29, 111.2, -.1]], sign: 11.8 };
+    return { parts: g, extra: [p], slot: spots([56, 32, -1.15, "lay", 48], [41, 82, -1.15, "lay", 46]), tags: q => [q.front ? [29, 111.2, -.1] : [97, 7, 0]], sign: 11.8 };
   },
   produce(c) {
     const wd = "#c98a4a", g = [cube(264, 24, 104, "#8a5426", 132, 12, 55), cube(5, 56, 108, "#8a5426", 2.5, 28, 55), cube(5, 56, 108, "#8a5426", 261.5, 28, 55), ...backWall(c, 0, "#e3f0cf"), cube(252, 34, 1, "#cfe6f0", 132, 108, 6.4), cube(256, 2, 1.6, wd, 132, 126, 6.6), cube(256, 2, 1.6, wd, 132, 90, 6.6)];
     for (let i = 0; i < 9; i++) g.push(cube(26, 5, 1, i % 2 ? "#8a5426" : "#9c6230", 18 + i * 28.5, 9, 108.4));
     for (let i = 0; i < 6; i++) { const x = 216 - 84 * (i % 3), y = i < 3 ? 52 : 31, z = i < 3 ? 32 : 83; const k = [cube(81, 2, 48, wd, 0, 0, 0), cube(81, 9, 2, wd, 0, 4, 24), cube(81, 9, 2, M.dark(wd), 0, 4, -24), cube(2, 9, 48, M.dark(wd, .9), 40, 4, 0), cube(2, 9, 48, M.dark(wd, .9), -40, 4, 0), cube(78, 1, 45, "#5fae4a", 0, 1.4, 0)]; g.push(at(join(k), x, y, z, .36)); }
-    return { parts: g, slot: spots([53, 32, .36, "heap", 42], [32, 83, .36, "heap", 42]), tags: i => [i < 3 ? [98, 8, 0] : [20, 109.6, -.1]], sign: 11.8 };
+    return { parts: g, slot: spots([53, 32, .36, "heap", 42], [32, 83, .36, "heap", 42]), tags: q => [q.front ? [20, 109.6, -.1] : [98, 8, 0]], sign: 11.8 };
   },
 };
 const rnd = s => { let a = s; return () => (a = (a * 16807 + 11) % 2147483647) / 2147483647; };
-function arrange(name, how, depth) {        // أماكن القطع في الخانة، اللي قدام الأول
+function arrange(name, how, depth, W0 = 81, tiers = 2) {        // أماكن القطع في الخانة، اللي قدام الأول
   const [w, h, d] = M.size(name), out = [], r = rnd(M.hash(name) % 9999 + 1), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), one = new T.Vector3(1, 1, 1);
   const put = (x, y, z, rx = 0, ry = 0, rz = 0, s = 1) => out.push(new T.Matrix4().compose(v.set(x, y, z), q.setFromEuler(e.set(rx, ry, rz)), one.setScalar(s)));
   if (how === "tiers") {              // صف ورا صف، اللي قدام الأول في الدورين
-    const s = Math.min(.88, 30 / h), W_ = w * s, H_ = h * s, D_ = d * s, gap = w < 20 ? .8 : 1, nx = Math.max(1, Math.floor((81 + gap) / (W_ + gap))), ny = Math.max(1, Math.min(4, Math.floor(30.5 / (H_ + .2)))), nz = Math.max(1, Math.min(2, Math.floor(depth / (D_ + .6)))), px = Math.min(W_ * 1.25, 81 / nx);
-    for (let k = 0; k < nz; k++) { for (let t = 0; t < 2; t++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) put((i - (nx - 1) / 2) * px + (r() - .5) * .6, j * (H_ + .15) - t * PITCH, 20 - D_ / 2 - k * (D_ + .8), 0, (r() - .5) * (M.loose(name) ? .5 : .07), 0, s); if (!k) out.front = out.length; }
+    const s = Math.min(.88, 30 / h), W_ = w * s, H_ = h * s, D_ = d * s, gap = w < 20 ? .8 : 1, nx = Math.max(1, Math.floor((W0 + gap) / (W_ + gap))), ny = Math.max(1, Math.min(4, Math.floor(30.5 / (H_ + .2)))), nz = Math.max(1, Math.min(2, Math.floor(depth / (D_ + .6)))), px = Math.min(W_ * 1.25, W0 / nx);
+    for (let k = 0; k < nz; k++) { for (let t = 0; t < tiers; t++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) put((i - (nx - 1) / 2) * px + (r() - .5) * .6, j * (H_ + .15) - t * PITCH, 20 - D_ / 2 - k * (D_ + .8), 0, (r() - .5) * (M.loose(name) ? .5 : .07), 0, s); if (!k) out.front = out.length; }
   } else if (how === "stand") {
     const s = Math.min(1, 47 / h), gap = w < 20 ? 1.2 : 2, nx = Math.max(1, Math.floor((80 + gap) / (w * s + gap))), ny = Math.max(1, Math.min(4, Math.floor(46 / (h * s + .3)))), nz = Math.max(1, Math.min(3, Math.floor((depth - 2) / (d * s + .8)))), px = Math.min(w * s * 1.2, 80 / nx);
     for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) put((i - (nx - 1) / 2) * px + (r() - .5), j * (h * s + .2), depth / 2 - 2 - d * s / 2 - k * (d * s + 1), 0, (r() - .5) * (M.loose(name) ? .5 : .1), 0, s);
   } else if (how === "lean") {       // أكياس آيس كريم مايلة ووشها لفوق
-    const long = h > w, nx = Math.max(2, Math.floor(80 / (w + 1))), nz = 4;
-    for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) put((i - (nx - 1) / 2) * (80 / nx), 0 + (r() * 2), 17 - k * 9.5 + (long ? 0 : 3), 0, (r() - .5) * .12, (r() - .5) * .16, long ? .82 : .95);
+    const long = h > w, nx = Math.max(W0 < 75 ? 1 : 2, Math.floor((W0 - 1) / (w + 1))), nz = 4;
+    for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) put((i - (nx - 1) / 2) * ((W0 - 1) / nx), 0 + (r() * 2), 17 - k * 9.5 + (long ? 0 : 3), 0, (r() - .5) * .12, (r() - .5) * .16, long ? .82 : .95);
   } else if (how === "lay") {
     const nx = Math.max(1, Math.floor(80 / (w + 1)) || 1), nz = Math.max(1, Math.floor(depth * 1.05 / (h + 1)) || 1), lie = M.loose(name);
     for (let j = 0; j < (lie ? 2 : 4); j++) for (let k = 0; k < (lie ? 3 : nz); k++) for (let i = 0; i < nx; i++) lie ? put((i - (nx - 1) / 2) * (80 / nx), 14 - k * 14 + 0, j * 7, 1.1, (r() - .5) * .4, 0) : put((i - (nx - 1) / 2) * (80 / nx) + (r() - .5) * 2, -12 - (k - (nz - 1) / 2) * (h + 1), 1 + j * 5.2, 0, 0, (r() - .5) * .1);
@@ -125,20 +126,20 @@ function flagTex(l) { const c = M.canvas(96, 64), x = c.getContext("2d"); l.forE
   if (l.length === 1) { x.strokeStyle = "#ffffff"; x.beginPath(); x.moveTo(48, 52); x.lineTo(48, 26); x.stroke(); for (const d of [-1, 1]) for (const e of [-8, 0, 9]) { x.beginPath(); x.moveTo(48, 26); x.quadraticCurveTo(48 + d * 14, 16 + e * .6, 48 + d * 22, 26 + e); x.stroke(); } }
   return M.texture(c); }
 function buildUnit(u) {
-  const { s, g } = u, in_ = u.in = new T.Group(), f = FIX[FIXTURES[s.name] || "shelf"](W.color(s)); u.f = f; u.built = true;
+  const { s, g } = u, in_ = u.in = new T.Group(), f = FIX[FIXTURES[s.name] || "shelf"](W.color(s)); f.parts.push(...backed(s)); u.f = f; u.built = true;
   g.add(mesh(f.parts), in_); if (f.extra) in_.add(...f.extra);
   const sign = board(s.name, 150, 22, W.color(s)); sign.position.set(132, HEAD + 12.5, f.sign); g.add(sign);
   const fl = FLAGS[s.name]; if (fl) for (const x of [34, 230]) { const q = new T.Mesh(new T.PlaneGeometry(26, 17), flat(flagTex(fl))); q.position.set(x, HEAD + 12.5, f.sign); g.add(q); }
-  u.tagCanvas = M.canvas(TAG[0], TAG[1] * 6); u.tagTex = M.texture(u.tagCanvas); u.tagTex.anisotropy = 8; const tm = flat(u.tagTex, { transparent: true });
-  s.items.forEach((p, i) => { for (const [y, z, rx] of f.tags(i)) {
-    const geo = new T.PlaneGeometry(81, 10.8), uv = geo.attributes.uv; for (let k = 0; k < 4; k++) uv.setY(k, 1 - (i * TAG[1] + (1 - uv.getY(k)) * 78) / (TAG[1] * 6));
-    const t = new T.Mesh(geo, tm); t.position.set(216 - 84 * (i % 3), y, z); t.rotation.x = rx; t.renderOrder = 6; in_.add(t);
+  const N = s.items.length; u.plan = PLAN(s.name); u.tagCanvas = M.canvas(TAG[0], TAG[1] * N); u.tagTex = M.texture(u.tagCanvas); u.tagTex.anisotropy = 8; const tm = flat(u.tagTex, { transparent: true });
+  s.items.forEach((p, i) => { for (const [y, z, rx] of f.tags(u.plan[i])) {
+    const geo = new T.PlaneGeometry(u.plan[i].w, 10.8), uv = geo.attributes.uv; for (let k = 0; k < 4; k++) uv.setY(k, 1 - (i * TAG[1] + (1 - uv.getY(k)) * 78) / (TAG[1] * N));
+    const t = new T.Mesh(geo, tm); t.position.set(u.plan[i].x, y, z); t.rotation.x = rx; t.renderOrder = 6; in_.add(t);
   } });
   s.items.forEach((p, i) => stockSlot(u, p, i)); drawTags(u);
 }
 async function stockSlot(u, p, i) {
   if (state.shelf[p] === undefined || slots[p]?.mesh) return;
-  const sl = slots[p] = { mesh: null, n: 0 }, mat = await M.material(p), [x, y, z, tilt, how, depth] = u.f.slot(i), list = arrange(p, how, depth);
+  const sl = slots[p] = { mesh: null, n: 0 }, mat = await M.material(p), [x, y, z, tilt, how, depth] = u.f.slot(u.plan[i]), list = arrange(p, how, depth, u.plan[i].w, u.plan[i].t?.length);
   const m = new T.InstancedMesh(M.geometry(p), mat, list.length); list.forEach((q, k) => m.setMatrixAt(k, q)); m.frustumCulled = false;
   const g = new T.Group(); g.position.set(x, y, z); g.rotation.x = how === "heap" ? tilt : tilt; g.add(m); u.in.add(g); sl.mesh = m; sl.max = list.length; sl.front = list.front; sl.u = u; refill(p);
 }
@@ -176,7 +177,12 @@ function buildInside() {
   W.sign = say(board(state.name || "بقالة", 250, 44, "#8d1d10", "#ffd23a", "#ffd23a"), X, 138, 43);
   for (const x of [X, D, P.x]) { const b = blob(x === X ? 290 : 200, 110); b.position.set(x, .4, 226); inside.add(b); }
   units = W.units.map(s => { const g = new T.Group(); g.position.set(wx(s, 0), 0, wz(s, 0)); if (s.flip) g.rotation.y = Math.PI; g.visible = false; const b = blob(330, 190, .42); b.position.set(132, .35, 62); g.add(b); inside.add(g); const u = { s, g, built: false }; unitOf[s.name] = u;
-    s.items.forEach((p, i) => { const h = new T.Mesh(tall(s) ? new T.BoxGeometry(84, 74, 50) : new T.BoxGeometry(84, 46, 54), M.plain()); h.visible = false; h.position.set(wx(s, 216 - 84 * (i % 3)), tall(s) ? i < 3 ? 120 : 46 : i < 3 ? 56 : 36, wz(s, tall(s) ? 83 : i < 3 ? 30 : 84)); h.userData = { p }; h.updateMatrixWorld(); hits.push(h); }); const k = new T.Mesh(new T.BoxGeometry(264, 181, tall(s) ? 56 : 8), M.plain()); k.visible = false; k.position.set(s.x + 132, 90, wz(s, tall(s) ? 28 : 4)); k.userData = { unit: s }; k.updateMatrixWorld(); hits.push(k); return u; });
+    const plan = PLAN(s.name); s.items.forEach((p, i) => { const o = plan[i], up = tall(s), h = new T.Mesh(up ? new T.BoxGeometry(84, PITCH * o.t.length, 50) : new T.BoxGeometry(o.w + 3, 46, 54), M.plain()); h.visible = false; h.position.set(wx(s, o.x), up ? (TIER[o.t[0]] + PITCH + TIER[o.t.at(-1)]) / 2 : o.front ? 36 : 56, wz(s, up ? 83 : o.front ? 84 : 30)); h.userData = { p }; h.updateMatrixWorld(); hits.push(h); }); const k = new T.Mesh(new T.BoxGeometry(264, 181, tall(s) ? 56 : 8), M.plain()); k.visible = false; k.position.set(s.x + 132, 90, wz(s, tall(s) ? 28 : 4)); k.userData = { unit: s }; k.updateMatrixWorld(); hits.push(k); return u; });
+  for (const z of W.zones) {
+    const c = M.canvas(1024, 168), x = c.getContext("2d"); x.fillStyle = z.color; x.fillRect(0, 0, 1024, 168); x.strokeStyle = "#ffd23a"; x.lineWidth = 12; x.strokeRect(8, 8, 1008, 152); x.fillStyle = "#ffd23a"; x.beginPath(); x.arc(918, 84, 58, 0, 7); x.fill(); M.word(x, String(z.no), 918, 92, 80, 92, z.color); M.word(x, z.name, 440, 92, 780, 112, "#fff");
+    const m = flat(M.texture(c)), geo = new T.PlaneGeometry(330, 54); for (const r of [0, Math.PI]) { const p = new T.Mesh(geo, m); p.position.set(z.x, 217, z.y + (r ? -1.2 : 1.2)); p.rotation.y = r; inside.add(p); }
+    inside.add(mesh([cube(2, 10, 2, "#aeb9c0", z.x - 120, 246, z.y), cube(2, 10, 2, "#aeb9c0", z.x + 120, 246, z.y)]));
+  }
   const hot = (x, y, z, a, b, c, data) => { const h = new T.Mesh(new T.BoxGeometry(a, b, c), M.plain()); h.visible = false; h.position.set(x, y, z); h.userData = data; h.updateMatrixWorld(); hits.push(h); };
   hot(D, 55, 214, 120, 110, 60, { pc: true }); hot(S.x2 / 2, 75, 110, S.x2, 150, 90, { store: true });
   buildScale();
@@ -250,7 +256,7 @@ async function setBoxes(atDoor, stored) {
 async function carry(name) { carryBox?.removeFromParent(); carryBox = null; if (!name) return; const g = await M.crate(name); g.position.set(0, -50, -74); g.rotation.x = .12; g.scale.setScalar(.66); cam.add(g); carryBox = g; }
 function openCarry() { if (carryBox && !carryBox.userData.open) { carryBox.userData.open = clock; carryBox.userData.goods.visible = true; } }
 function flyTo(name, from, to, done) { M.material(name).then(mat => { const m = new T.Mesh(M.geometry(name), mat); inside.add(m); flying.push({ m, from, to, t: 0, done }); }); }
-const slotPos = p => { const s = W.home[p], u = unitOf[s.name], i = s.items.indexOf(p), f = u.f ? u.f.slot(i) : [216 - 84 * (i % 3), 40, 60]; return new T.Vector3(wx(s, f[0]), f[1] + (f[4] === "tiers" ? 0 : 12), wz(s, f[2])); };
+const slotPos = p => { const s = W.home[p], u = unitOf[s.name], i = s.items.indexOf(p), o = PLAN(s.name)[i], f = tall(s) ? [o.x, TIER[o.t[0]], 83, 0, "tiers"] : u.f ? u.f.slot(o) : [o.x, 40, 60]; return new T.Vector3(wx(s, f[0]), f[1] + (f[4] === "tiers" ? 0 : 12), wz(s, f[2])); };
 const hands = () => new T.Vector3(0, -24, -44).applyMatrix4(cam.matrixWorld);
 
 /* ---------- الميزان الديجيتال ---------- */
