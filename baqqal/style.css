@@ -17,10 +17,6 @@ svg{display:block}
 header{display:flex;align-items:center;gap:12px;background:var(--deep);color:#fff;padding:calc(6px + var(--st)) 12px 6px}
 #pause{width:44px;height:44px;border-radius:12px;background:var(--teal);display:grid;place-items:center}
 #pause svg{width:22px;fill:#fff}
-#hearts{display:flex;gap:4px}
-#hearts svg{width:25px;fill:#ff5a4a}
-#hearts svg.off{fill:#073b3a}
-#hearts svg.lost{animation:lost .6s}
 #count{margin-inline-start:auto}
 #cash{font:400 23px/1 Lalezar,Tahoma,sans-serif;background:var(--sun);color:var(--ink);padding:8px 12px 6px;border-radius:10px}
 
@@ -81,18 +77,14 @@ nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 nav button{background:var(--deep);border-radius:14px;padding:10px 4px 8px;font-size:15px;display:grid;justify-items:center;gap:4px}
 nav svg{width:32px}
 .row{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;text-align:start;background:var(--deep);border-radius:16px;padding:10px 14px}
-.row>span:not(.stars){flex:1}
+.row>span{flex:1}
 .row strong{display:block;font-size:18px;line-height:1.35}
 .row small{display:block;font-size:14px;line-height:1.4;color:#d5efed}
 .num{width:44px;height:44px;flex:none;border-radius:50%;background:var(--sun);color:var(--ink);display:grid;place-items:center;font:400 25px/1 Lalezar,Tahoma,sans-serif;padding-top:4px}
 .locked{background:#0f6c69}
 .locked .num{background:#9cc9c6}
 .lock{width:28px}
-.stars{display:flex;gap:3px}
-.stars svg{width:21px;fill:#ff5a4a}
-.stars .off{fill:#073b3a}
 .center{display:flex;justify-content:center}
-.center .stars svg{width:52px}
 .switch{width:54px;height:32px;border-radius:16px;background:#073b3a;position:relative;flex:none}
 .switch:after{content:"";position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;background:#9cc9c6}
 [aria-checked=true] .switch{background:var(--sun)}
@@ -256,8 +248,6 @@ body:not(.touch) #stick{display:none}
   header{grid-area:1/1/3/-1;z-index:2;align-items:flex-start;align-content:flex-start;flex-wrap:wrap;justify-content:space-between;background:none;pointer-events:none;padding:calc(8px + var(--st)) calc(10px + var(--sr)) 0 calc(10px + var(--sl));display:grid;grid-template-columns:auto auto;gap:6px}
   header>*{pointer-events:auto}
   #pause{grid-area:1/1;background:var(--deep)}
-  #hearts{grid-area:2/1;background:var(--deep);border-radius:10px;padding:5px 7px;justify-self:start}
-  #hearts svg{width:21px}
   #cash{grid-area:1/2;justify-self:end}
   #count{grid-area:2/2;justify-self:end;background:var(--deep);border-radius:10px;padding:2px 10px;font-size:15px}
   #order{grid-area:1/2;z-index:3;height:auto;min-height:74px;margin-top:calc(6px + var(--st));border-radius:14px;padding:5px 6px 5px 10px}
@@ -297,7 +287,6 @@ body:not(.touch) #stick{display:none}
   .paying #order{grid-area:1/1/2/-1;margin:calc(58px + var(--st)) calc(10px + var(--sr)) 0 calc(56% + 16px)}
   .paying #patience{grid-area:2/1/3/-1;margin:-6px calc(20px + var(--sr)) 0 calc(56% + 26px)}
   .paying footer,.paying #cash,.paying #count,.paying #mapbtn,.paying #turn180,.paying #stick{display:none}
-  .paying #hearts{grid-area:1/1;margin-right:52px;margin-top:6px}
   @container stage (min-width:1144px){.paying #order{margin-left:656px}.paying #patience{margin-left:670px}}
 
   /* الشاشات: الواجهة على ناحية والزراير على ناحية */
@@ -319,7 +308,6 @@ body:not(.touch) #stick{display:none}
   .trio{height:min(150px,36cqh)}
   .trio .t3{height:100%}
   .trio.mad{height:min(300px,70cqh)}
-  .center .stars svg{width:40px}
   .sheet div{padding:5px 0;line-height:1.3}
   .how{gap:6px;font-size:15px;line-height:1.35}
   .how svg,.how .t3{width:36px;max-height:40px}
@@ -382,3 +370,4 @@ body:not(.touch) #stick{display:none}
 .joking #tourbar button{font-size:17px;line-height:1.25;min-height:56px;padding:6px 12px;background:#fff;color:var(--ink);border:3px solid var(--sun)}
 @container stage (orientation:landscape){.joking #tourbar{width:min(100%,560px)}}
 .joking #pop{top:74%}
+.row .ok{color:var(--sun);font-size:26px;margin-inline:6px}

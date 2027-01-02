@@ -31,6 +31,7 @@ const startShelf = () => Object.fromEntries(START_STOCK.map((p, i) => [p, 3 + i 
 const fresh = () => ({ name: "", shop: "", awning: Object.keys(AWNINGS)[0], decor: [], up: {}, money: START_MONEY, debt: 0, happy: 0, best: {}, stars: {}, seen: [], told: [], toured: false, guided: false, calm: false, muted: false, novoice: false, run: null, shelf: startShelf(), boxes: FIRST_BOXES.map(n => [n, BOX_COUNT]), store: [], hand: null });
 const save = fresh();
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY)) || {}); } catch {}
+if (save.up?.["قلب زيادة"]) { save.money += 1200; delete save.up["قلب زيادة"]; }   // القلوب اتشالت، فتمن تطويرها يرجع
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} };
 const fill = t => t.replaceAll("{اسم}", save.name).replaceAll("{المحل}", save.shop);
 
@@ -46,7 +47,6 @@ const weekOf = d => Math.ceil(d / WEEK);
 const unlocked = d => d === 1 || save.stars[d - 1] > 0;
 const nextDay = () => { let d = 1; while (save.stars[d]) d++; return d; };
 const up = n => save.up[n] || 0;
-const maxHearts = () => 3 + up("قلب زيادة");
 const level = h => LEVELS.filter(l => h >= l.happy).length - 1;
 
 /* ---------- الصوت ---------- */
@@ -75,7 +75,7 @@ addEventListener("pointerdown", wake);
 const clips = {}, asked = new Set(); let saying = null;
 function loadVoices(list) {
   for (const o of list) {
-    const ready = () => [...(VOICE[o.text] || []), ...(JOKES[o.who] || []).flatMap(j => [j[0], j[1][1], j[2][1]]).flatMap(t => VOICE[t] || [])].forEach(decode), src = VOICE_FILES[o.who];
+    const ready = () => [...(VOICE[o.text] || []), ...gagsOf(o.who).flatMap(j => [j[0], j[1][1], j[2][1]]).flatMap(t => VOICE[t] || [])].forEach(decode), src = VOICE_FILES[o.who];
     if (!src) continue;
     if (asked.has(src)) { ready(); continue; }
     const s = document.createElement("script"); s.src = src; s.onload = () => { asked.add(src); ready(); }; document.head.append(s);
@@ -127,12 +127,13 @@ function clear(a, b) {
   return true;
 }
 // أقصر طريق بين الممرات (Dijkstra على تقاطعات الممرات)
-function walkTo(x, y) {
+const walkTo = (x, y) => { route = pathTo(x, y); };
+function pathTo(x, y, from = me) {
   x = clamp(x, 33, WORLD.w - 33); y = clamp(y, 270, WORLD.h - 40);
   if (inside(x, y)) { const w = walls.find(([a, b, c, d]) => x > a && x < c && y > b && y < d); y = Math.abs(y - w[1]) < Math.abs(w[3] - y) ? w[1] - 2 : w[3] + 2; }
   const goal = { x, y };
-  if (clear(me, goal)) { route = [goal]; return; }
-  const nodes = [{ ...me }, goal, ...LANES.y.flatMap(ly => LANES.x.map(lx => ({ x: lx, y: ly })))];
+  if (clear(from, goal)) return [goal];
+  const nodes = [{ ...from }, goal, ...LANES.y.flatMap(ly => LANES.x.map(lx => ({ x: lx, y: ly })))];
   nodes.forEach((n, i) => { n.d = i ? Infinity : 0; n.done = false; n.from = null; });
   for (;;) {
     const a = nodes.filter(n => !n.done && n.d < Infinity).sort((p, q) => p.d - q.d)[0];
@@ -140,7 +141,7 @@ function walkTo(x, y) {
     a.done = true;
     for (const b of nodes) if (!b.done) { const d = a.d + Math.hypot(a.x - b.x, a.y - b.y); if (d < b.d && clear(a, b)) { b.d = d; b.from = a; } }
   }
-  route = []; for (let n = goal; n?.from; n = n.from) route.unshift(n);
+  const way = []; for (let n = goal; n?.from; n = n.from) way.unshift(n); return way;
 }
 
 const walkSecs = list => { let at = SPOT.counter, d = 0; for (const s of [...list.map(p => places[p]), SPOT.counter]) { d += Math.abs(s.x - at.x) + Math.abs(s.y - at.y); at = s; } return d / BASE_SPEED; };
@@ -159,7 +160,7 @@ const inBoxes = p => sum([...save.boxes, ...save.store].filter(b => b[0] === p).
 const lowStock = () => Object.keys(save.shelf).filter(p => save.shelf[p] <= 1 && !inBoxes(p));
 
 function buildShop() {
-  Shop3D.init({ ...WORLD, mid: MID, units, home, color: hue, zones: Array.from({ length: ROWS }, (_, r) => { const u = units.find(x => x.row === r); return { ...ZONE[u.name], x: MID, y: frontOf(u) + (u.flip ? 70 : -70) }; }), pc: { x: SPOT.pc.x }, store: { x2: 380 }, pallet: { x: SPOT.door.x }, levels: () => 1 + up("مخزن أكبر") });
+  Shop3D.init({ ...WORLD, path: (a, b) => pathTo(b.x, b.y, a), stops: units.filter((s, i) => i % 5 !== 2).map(s => ({ x: s.x + UNIT.w / 2, y: frontOf(s), face: s.flip ? 0 : Math.PI })), mid: MID, units, home, color: hue, zones: Array.from({ length: ROWS }, (_, r) => { const u = units.find(x => x.row === r); return { ...ZONE[u.name], x: MID, y: frontOf(u) + (u.flip ? 70 : -70) }; }), pc: { x: SPOT.pc.x }, store: { x2: 380 }, pallet: { x: SPOT.door.x }, levels: () => 1 + up("مخزن أكبر") });
 }
 // دليل المحل: الأجنحة والأقسام وكل صنف باسمه. بيتعرض في الخريطة وفي شاشة "فين الحاجة؟"
 const guideHtml = () => Object.entries(ZONES).map(([name, z], i) => `<section style="--z:${z.color}"><h3><b>${i + 1}</b>${name}</h3><div>${Object.keys(z.sections).map(s => { const u = units.findIndex(x => x.name === s); return `<article><button data-s="${u}">${pic(units[u].items[0])}<span>${esc(s)}</span></button><p>${units[u].items.map(p => `<button data-p="${esc(p)}" class="${save.shelf[p] === undefined ? "none" : ""}">${esc(p)}</button>`).join("")}</p></article>`; }).join("")}</div></section>`).join("");
@@ -261,13 +262,18 @@ let run = null, order = null, inBag = [], left = 0, total = 0, live = false, tal
 const after = (ms, fn) => timers.push({ ms, fn });
 const DRAWER = { 200: 0, 100: 1, 50: 2, 20: 4, 10: 4, 5: 4, 1: 8 };
 
-function buildQueue(conf) {
+function buildQueue(conf, day) {
   // الطلبات اللي ماظهرتش قريب الأول، واللي بضاعتها موجودة بس، وكل زبون مرة واحدة في اليوم
-  const pool = shuffle(orders.filter(o => conf.types.includes(o.type))).sort((a, b) => save.seen.indexOf(a.text) - save.seen.indexOf(b.text)), q = [], stock = { ...save.shelf };
+  const voiced = o => VOICE[o.text]?.[0] ? 0 : 1;      // اللي ليه تسجيل الأول، عشان كل الناس تطلب بصوت
+  const pool = shuffle(orders.filter(o => conf.types.includes(o.type))).sort((a, b) => voiced(a) - voiced(b) || save.seen.indexOf(a.text) - save.seen.indexOf(b.text)), q = [], stock = { ...save.shelf };
+  const star = day && haggler(day), lead = star && (pool.find(o => o.who === star && !voiced(o) && o.want.every(w => stock[w] > 0)) || pool.find(o => o.who === star && o.want.every(w => stock[w] > 0)));
   const add = o => { if (q.length >= conf.customers || q.includes(o) || !o.want.every(w => stock[w] > 0)) return; o.want.forEach(w => stock[w]--); q.push(o); };
+  for (const o of pool) if (!voiced(o) && !q.some(x => x.who === o.who)) add(o);
+  for (const o of pool) if (!voiced(o) && q.at(-1)?.who !== o.who) add(o);
   for (const o of pool) if (!q.some(x => x.who === o.who || x.want.some(w => o.want.includes(w)))) add(o);
   for (const o of pool) if (!q.some(x => x.who === o.who)) add(o);
   for (const o of pool) if (q.at(-1)?.who !== o.who) add(o);
+  if (lead) { const at = q.findIndex(o => o.who === star); if (at >= 0 || q.length >= conf.customers) q.splice(at, 1); q.splice(1, 0, lead); }   // تاني زبون
   return q;
 }
 const expected = day => buildQueue(dayConf(day)).length;
@@ -275,18 +281,18 @@ function undoRun() {                 // يوم اتلغى أو اتخسر: ال�
   for (const p of save.run?.sold || []) save.shelf[p] = Math.min(SHELF_MAX, (save.shelf[p] || 0) + 1); save.run = null;
 }
 function startDay(day) {
-  undoRun(); let q = buildQueue(dayConf(day)), gift = false;
+  undoRun(); let q = buildQueue(dayConf(day), day), gift = false;
   // لو المحل فاضي خالص، المورّد بيبعت شوية حاجات ببلاش عشان اللعبة ماتقفش
-  if (q.length < 4) { gift = true; for (const p of START_STOCK) save.shelf[p] = Math.max(save.shelf[p] || 0, 2); q = buildQueue(dayConf(day)); }
+  if (q.length < 4) { gift = true; for (const p of START_STOCK) save.shelf[p] = Math.max(save.shelf[p] || 0, 2); q = buildQueue(dayConf(day), day); }
   const texts = q.map(o => o.text); save.seen = [...save.seen.filter(t => !texts.includes(t)), ...texts];
-  save.run = { day, gift, queue: texts, i: 0, hearts: maxHearts(), max: maxHearts(), sales: 0, tips: 0, loss: 0, debt: 0, served: 0, sold: [], drawer: { ...DRAWER } };
+  save.run = { day, gift, queue: texts, i: 0, sales: 0, tips: 0, loss: 0, debt: 0, served: 0, sold: [], drawer: { ...DRAWER } };
   store(); play();
 }
 const orderOf = t => orders.find(o => o.text === t);
 function play() {
   run = structuredClone(save.run); touring = null; tidying = false;
   if (save.hand) { save.boxes.push(save.hand); save.hand = null; store(); }
-  wake(); enterShop(""); loadVoices(run.queue.map(orderOf)); drawTop(); nextCustomer();
+  wake(); enterShop(""); { const here = new Set(run.queue.map(t => orderOf(t).who)); Shop3D.crowd(shuffle(Object.keys(CUSTOMERS).filter(w => !here.has(w))).slice(0, 2)); } loadVoices([...run.queue.map(orderOf), ...run.queue.flatMap(t => gagsOf(orderOf(t).who)).flatMap(j => [j[1][0], j[2][0]]).map(text => ({ who: "البقّال", text }))]); drawTop(); nextCustomer();
 }
 function nextCustomer() {
   order = orderOf(run.queue[run.i]); phase = "shop"; paying(false);
@@ -305,6 +311,7 @@ function nextCustomer() {
     if (talking) after(Math.max(2200, clipMs(clip1) + 250, clip1 ? 0 : parts[0].length * 75), () => { talking = false; say(parts.join("") + kilos, clip2); if (!clips[clip2]?.duration && !save.muted && !save.novoice) deviceSpeak(fill(parts[1] + kilos)); else sayKilos(clip2, kilos, clip3); drawBag(); });
   });
   // أول يومين السهم بيطلع لوحده عشان تحفظ الأماكن
+  after((save.lined || 0) < LINED ? 2600 : 1e9, faceTrail);
   const helper = up("صبي المحل") || (run.day <= 2 ? 2 : 0); if (helper) after(helper > 1 ? 5000 : 12000, () => { if (live && phase === "shop" && !talking) hintSection(order.want); });
 }
 function say(raw, clip, aloud) {
@@ -345,30 +352,44 @@ function hand() {                   // سلّم الكيس
   if (inBag.length !== order.want.length || !order.want.every(w => inBag.includes(w))) return finish("wrong");
   const l = order.want.filter(w => need[w]); l.length ? weighNext(l) : checkout();
 }
-const checkout = () => jokeTime() ? startJoke() : bill();
+const checkout = () => haggler() === order.who ? startHaggle() : jokeTime() ? startJoke() : bill();
 const bill = () => CUSTOMERS[order.who].credit ? finish("right") : openTill();
 
 /* ---------- القفشات قبل الحساب ---------- */
 // الصبر واقف طول القفشة. اللي ماتقالش قبل كده بيطلع الأول، ولو ماردّيتش بتعدّي لوحدها
 let joke = null;
-const jokeFor = who => (JOKES[who] || []).slice().sort((a, b) => save.told.indexOf(a[0]) - save.told.indexOf(b[0]))[0];
+const gagsOf = who => [...(JOKES[who] || []), ...(HAGGLE[who] || [])], spoken = j => [j[0], ...j[1], ...j[2]].every(t => VOICE[t]);
+const haggler = (day = run.day) => { const w = Object.keys(HAGGLE).filter(w => HAGGLE[w].every(spoken)); return w.length && day - (save.haggle?.day ?? -9) >= 3 ? w[(save.haggle?.n || 0) % w.length] : ""; };   // اللي بتفاصل: مرة كل 3 أيام، وبالدور
+const jokeFor = who => (JOKES[who] || []).filter(spoken).sort((a, b) => save.told.indexOf(a[0]) - save.told.indexOf(b[0]))[0];
 const JOKES_A_DAY = 2;              // أكتر من كده بتبوخ
 const jokeTime = () => {             // مش ورا بعض، والإفيه مابيتعادش قبل 24 غيره، ولو نص اليوم عدّى من غير ولا واحد يبقى دلوقتي
   const j = jokeFor(order.who), past = run.jokes || [];
   return !!j && past.length < JOKES_A_DAY && (!past.length || run.i - past.at(-1) >= 3) && !save.told.slice(-24).includes(j[0]) && (!past.length && run.i >= run.queue.length / 2 || Math.random() < .4);
 };
 function startJoke() {
-  const j = jokeFor(order.who); joke = { j, tip: 0 }; phase = "joke"; live = false; route = []; lookAt(guestAim(true)); hintSection(); drawBag(); $("map").hidden = true;
-  save.told = [...save.told.filter(t => t !== j[0]), j[0]]; run.jokes = [...(run.jokes || []), run.i]; store(); sayJoke(j[0]); paying(false); $("game").classList.add("joking");
+  const j = jokeFor(order.who); save.told = [...save.told.filter(t => t !== j[0]), j[0]]; run.jokes = [...(run.jokes || []), run.i]; openJoke([j]);
+}
+function startHaggle() {             // فصال على 3 جولات قدام لوحة "الفصال ممنوع"، وبتتحسب بقفشات اليوم كله
+  save.haggle = { day: run.day, n: (save.haggle?.n || 0) + 1 }; run.jokes = [run.i, run.i]; openJoke(HAGGLE[order.who]);
+}
+function openJoke(rounds) {
+  joke = { rounds, tip: 0, wins: 0 }; phase = "joke"; live = false; route = []; lookAt(guestAim(true)); hintSection(); drawBag(); $("map").hidden = true;
+  store(); paying(false); $("game").classList.add("joking"); askJoke();
+}
+function askJoke() {
+  const j = joke.j = joke.rounds.shift(); joke.done = false; sayJoke(j[0]);
   $("tourbar").innerHTML = shuffle([1, 2]).map((k, i) => `<button class="plain" data-joke="${k}">${esc(fill(j[k][0]))}<kbd>${i + 1}</kbd></button>`).join("");
   after(14000, () => { if (joke?.j === j && !joke.done) endJoke(); });
 }
 const sayJoke = text => say(text, VOICE[text]?.[0], true);
-function answerJoke(k) {
+function answerJoke(k) {             // ردّك بيتقال بصوتك الأول، وبعده ردّ الزبون
   if (!joke || joke.done || paused) return;
-  const react = joke.j[k][1], won = k === 1; joke.done = true; $("tourbar").replaceChildren();
-  if (won) { joke.tip = 3; sound.right(); setFace("happy"); Shop3D.guestMood("happy", "hop"); pop("قفشة جامدة!", CUSTOMERS[order.who].credit ? "" : "وبقشيش 3"); } else pop("مالهاش رد!", "");
-  sayJoke(react); after(Math.max(1900, clipMs(VOICE[react]?.[0]) + 300), endJoke);
+  const [mine, react] = joke.j[k], won = k === 1, id = VOICE[mine]?.[0]; joke.done = true; $("tourbar").replaceChildren();
+  $("who").textContent = save.name || save.shop; $("say").textContent = fill(mine); speak(id, fill(mine));
+  after(Math.max(1100, clipMs(id) + 200), () => {
+    if (won) { const first = !joke.wins++; joke.tip = 3; sound.right(); setFace("happy"); Shop3D.guestMood("happy", "hop"); pop("قفشة جامدة!", first && !CUSTOMERS[order.who].credit ? "وبقشيش 3" : ""); } else pop("مالهاش رد!", "");
+    sayJoke(react); after(Math.max(1900, clipMs(VOICE[react]?.[0]) + 300), () => joke.rounds.length ? askJoke() : endJoke());
+  });
 }
 function endJoke() { $("tourbar").replaceChildren(); $("game").classList.remove("joking"); live = true; bill(); }
 
@@ -482,15 +503,15 @@ function finish(result, pay) {      // right | wrong | late
     sound.right(); pop(c.credit ? "على النوتة" : `+${price}`, c.credit ? egp(price) : pay?.over ? `اديته ${pay.over} زيادة` : tip ? `وبقشيش ${tip}` : "");
     setFace("happy"); Shop3D.guestMood("happy", "hop");
   } else {
-    run.hearts--; wait = 2900;
-    sound.wrong(); pop(result === "late" ? "صبره خلص" : "غلط", "خسرت قلب", true);
+    wait = 2900;
+    sound.wrong(); pop(result === "late" ? "صبره خلص" : "غلط", "مشي من غير ما يدفع", true);
     setFace("mad"); Shop3D.guestMood("mad", "shake");
     $("answer").innerHTML = "<span>الطلب كان:</span>" + order.want.map(w => pic(w) + `<b>${esc(w)}</b>`).join("");
   }
-  say(line); drawTop(result !== "right"); drawBag();
+  say(line); drawTop(); drawBag(); save.lined = (save.lined || 0) + 1;
   run.i++;
-  const over = run.hearts <= 0 || run.i >= run.queue.length;
-  if (over) { if (run.hearts > 0) { save.run = null; settle(); } else { save.run = structuredClone(run); undoRun(); } } else save.run = structuredClone(run);
+  const over = run.i >= run.queue.length;
+  if (over) { save.run = null; settle(); } else save.run = structuredClone(run);
   store();
   after(wait, () => { Shop3D.guest(null); $("bubble").className = "hide"; for (const b of inBag.splice(0)) see(b); syncShelf(); marks(); drawBag(); });
   after(wait + 700, () => over ? endScreen() : nextCustomer());
@@ -501,14 +522,12 @@ function settle() {                 // حساب آخر اليوم
   run.paid = save.debt; run.total = run.sales + run.tips - run.loss + run.paid + run.prize;
   save.money += run.total; save.debt = run.debt;
   const day = run.sales + run.tips - run.loss; run.record = day > (save.best[run.day] || 0);
-  save.stars[run.day] = Math.max(save.stars[run.day] || 0, Math.min(3, run.hearts));
+  save.stars[run.day] = 1;
   if (run.record) save.best[run.day] = day;
 }
 
 /* ---------- الرسم ---------- */
-function drawTop(lost) {
-  $("hearts").innerHTML = Array.from({ length: run.max }, (_, i) => HEART.replace("<svg", `<svg class="${i < run.hearts ? "" : "off"}${lost && i === run.hearts ? " lost" : ""}"`)).join("");
-  $("hearts").setAttribute("aria-label", `فاضل ${run.hearts} قلوب`);
+function drawTop() {
   $("count").textContent = `زبون ${Math.min(run.i + 1, run.queue.length)} من ${run.queue.length}`;
   $("cash").textContent = egp(run.sales + run.tips - run.loss);
 }
@@ -536,6 +555,23 @@ function pop(big, small, bad) {
 /* ---------- الوقت: بيقف لو اللعبة متوقفة أو الموبايل اتقفل ---------- */
 let last = performance.now();
 // اسم القسم اللي واقف قدامه. اليافطة ساعات بتستخبى ورا كلام الزبون
+const LINED = 6;                     // أول كام طلب يترسم لهم خط على الأرض لحد الحاجة
+let trailIn = 0;
+const lining = () => live && phase === "shop" && !talking && (save.lined || 0) < LINED;
+const nextWant = () => order.want.find(w => !inBag.includes(w));
+function drawTrail(dt) {
+  if ((trailIn -= dt) > 0) return; trailIn = 120;
+  const p = lining() && !paused && $("map").hidden ? nextWant() : null, on = lining() && !paused && $("map").hidden, to = p ? places[p] : SPOT.counter;
+  Shop3D.trail(on && Math.hypot(to.x - me.x, to.y - me.y) > 40 ? [{ x: me.x, y: me.y }, ...pathTo(to.x, to.y)] : []);
+  if (on && p !== trailTo) { trailTo = p; hintSection(p ? [p] : []); if (!p) pop("ارجع للكاونتر", "وسلّم الكيس"); }
+  if (!on) trailTo = undefined;
+}
+let trailTo;
+function faceTrail() {               // الرفوف وراه وهو واقف للزبون، فبيلفّ لوحده لأول الخط
+  if (!lining() || me.free || route.length || !near(SPOT.counter)) return;
+  const q = places[nextWant()] && pathTo(places[nextWant()].x, places[nextWant()].y)[0]; if (q) lookAt({ x: q.x, h: 62, y: q.y }, 4);
+  if (!save.lined) pop("امشي ورا الخط", "لحد الحاجة اللي طلبها");
+}
 let here = null;
 function drawHere() {
   const s = units.find(u => me.x > u.x - 20 && me.x < u.x + UNIT.w + 20 && Math.abs(me.y - frontOf(u)) < 75 && Math.cos(me.yaw) * (u.flip ? 1 : -1) > .45) || null;
@@ -550,7 +586,7 @@ function frame(now) {
     moveKeeper(Math.min(dt, 50) / 1000);
     if (live) { left -= dt / 1000; drawPatience(); if (left <= 0) finish("late"); }
   }
-  drawHere();
+  drawHere(); drawTrail(dt);
   if (!paused) Shop3D.frame(Math.min(dt, 50) / 1000, me);
   requestAnimationFrame(frame);
 }
@@ -558,7 +594,7 @@ requestAnimationFrame(frame);
 
 /* ---------- جولة التعريف بالمكان ---------- */
 const tourSteps = () => { const side = (r, k) => { const s = units.filter(x => x.row === r)[k]; return { x: s.x + 132, h: 112, y: s.y + 55 }; }, rows = Object.values(ZONES).map(z => units.find(u => u.name in z.sections).row); return [
-  { at: SPOT.counter, aim: AIM.sign, text: TOUR.hello }, { text: TOUR.game }, { text: TOUR.hearts },
+  { at: SPOT.counter, aim: AIM.sign, text: TOUR.hello }, { text: TOUR.game }, { text: TOUR.patience },
   { at: SPOT.counter, aim: { x: MID, h: 78, y: 170 }, text: TOUR.counter }, { at: SPOT.counter, aim: { x: MID, h: 232, y: 560 }, text: TOUR.zones },
   ...Object.values(ZONES).map((z, i) => { const r = rows[i]; return { at: r ? { x: MID, y: LANES.y[1 + Math.ceil(r / 2)] } : SPOT.counter, aim: side(r, r % 2 ? 4 : 0), to: side(r, r % 2 ? 0 : 4), zone: i, text: z.say }; }),
   { at: SPOT.pc, aim: AIM.pc, text: TOUR.pc }, { at: SPOT.store, aim: AIM.store, text: TOUR.store },
@@ -598,7 +634,6 @@ function show(name, html) {
 document.fonts?.load("40px Lalezar", "بقالة").then(() => Shop3D.frontSign($("newshop")?.value || save.shop));
 const front = () => `<div class="pic"></div>`;
 const top_ = title => `<div class="top"><button class="back" data-go="home" aria-label="ارجع"><svg viewBox="0 0 24 24"><path d="M8 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>${title}</h2><span class="coin">${egp(save.money)}</span></div>`;
-const stars = n => `<span class="stars" aria-label="${n} قلوب من 3">${[0, 1, 2].map(i => HEART.replace("<svg", `<svg class="${i < n ? "" : "off"}"`)).join("")}</span>`;
 const field = (id, label, value, max, ph) => `<label for="${id}">${label}</label><input id="${id}" maxlength="${max}" value="${esc(value)}" placeholder="${ph}" autocomplete="off" enterkeyhint="done">`;
 
 const screens = {
@@ -635,7 +670,7 @@ const screens = {
     const now = weekOf(nextDay()), w = clamp(+b?.dataset?.week || now, 1, now);
     show("days", `${top_(`الأسبوع ${w}`)}<div class="box">${now > 1 ? `<div class="pair"><button class="plain" data-go="days" data-week="${w - 1}" ${w < 2 ? "disabled" : ""}>اللي قبله</button><button class="plain" data-go="days" data-week="${w + 1}" ${w >= now ? "disabled" : ""}>اللي بعده</button></div>` : ""}
       ${Array.from({ length: WEEK }, (_, i) => (w - 1) * WEEK + i + 1).map(d => { const x = dayConf(d); return unlocked(d)
-      ? `<button class="row" data-go="day" data-day="${d}"><b class="num">${d}</b><span><strong>${x.title}</strong><small>${save.best[d] ? `أحسن دخل: ${egp(save.best[d])}` : "لسه مالعبتوش"}</small></span>${stars(save.stars[d] || 0)}</button>`
+      ? `<button class="row" data-go="day" data-day="${d}"><b class="num">${d}</b><span><strong>${x.title}</strong><small>${save.best[d] ? `أحسن دخل: ${egp(save.best[d])}` : "لسه مالعبتوش"}</small></span>${save.stars[d] ? `<b class="ok" aria-label="خلص">✓</b>` : ""}</button>`
       : `<div class="row locked"><b class="num">${d}</b><span><strong>${x.title}</strong><small>خلّص يوم ${d - 1} الأول</small></span>${icon.lock}</div>`; }).join("")}</div>`);
   },
   upgrades() {
@@ -683,7 +718,7 @@ const screens = {
   help() { show("help", `${top_("إزاي تلعب")}<div class="box">${pcKeys()}${rules()}<button class="big" data-go="home">فهمت</button></div>`); },
   finale() {
     show("finale", `${front()}<div class="box"><h1>الأسبوع خلص!</h1><p class="lead">بقى كل الحارة بتقول: روحوا عند ${esc(save.name)}، ${esc(save.shop)}.</p>
-      <div class="money"><span>القلوب <b>${Object.values(save.stars).reduce((a, b) => a + b, 0)} من ${Object.keys(save.stars).length * 3}</b></span><span>في الدرج <b>${egp(save.money)}</b></span></div>
+      <div class="money"><span>زباين مبسوطة <b>${save.happy}</b></span><span>في الدرج <b>${egp(save.money)}</b></span></div>
       <p>والأسبوع الجاي أصعب: كل أنواع الطلبات مع بعض، وزباين أكتر.</p><button class="big" data-go="day" data-day="${WEEK + 1}">ابدأ الأسبوع التاني</button><button class="plain" data-go="home">ارجع للمحل</button></div>`);
   },
 };
@@ -701,7 +736,7 @@ const icon = {
 const warnings = () => problems.length ? `<div class="warn">في غلط في content.js، والطلبات دي اتشالت: ${esc(problems.join(" / "))}</div>` : "";
 const pcKeys = () => `<div class="keys">${[["W A S D", "امشي"], ["← →", "لفّ"], ["ماوس", "اسحب وبصّ"], ["F", "هات اللي قدامك"], ["مسافة", "اتفضل أو كمّل"], ["R", "بصّ وراك"], ["M", "الخريطة"], ["P", "وقّف"], ["1 - 8", "فلوس الباقي"], ["0", "رجّع آخر حتة"], ["N", "مافيش فكة"], ["↑ ↓", "حطّ وشيل من الميزان"], ["Enter", "خد الباقي"]].map(([k, t]) => `<span><kbd>${k}</kbd>${t}</span>`).join("")}</div>`;
 const rules = () => `<ul class="how"><li>${pic("شاي")}<span>اسحب عشان تبصّ، والعصاية للمشي. المس أي حاجة على الرف تروح تجيبها، والمسها في الكيس ترجع.</span></li>
-  <li>${HEART.replace("<svg", '<svg fill="#ff5a4a"')}<span>معاك 3 قلوب. طلب غلط أو صبر خلص بقلب.</span></li>
+  <li><b class="num">!</b><span>طلب غلط أو صبر خلص: الزبون بيمشي من غير ما يدفع.</span></li>
   <li>${pic("شوكولاتة")}<span>لما تخلص دوس "اتفضل" وحاسب الزبون. السرعة ليها بقشيش.</span></li>
   <li>${Shop3D.img("s:scale")}<span>الخضار والفاكهة بالكيلو: سلّم الكيس، وبعدين حطّ على الميزان لحد ما يوصل الوزن المطلوب.</span></li>
   <li><i class="coinpic">${money("gum")}</i><span>إديله الباقي من الدرج. لو الفكة خلصت قول "مافيش فكة"، وكمّل الباقي لبان.</span></li>
@@ -716,11 +751,8 @@ function intro(day) {
     </div><div><div class="trio">${shuffle(Object.keys(CUSTOMERS)).slice(0, 3).map(w => who3d(w, "happy")).join("")}</div><button class="big" data-go="start" data-day="${day}">افتح المحل</button><button class="plain" data-go="home">ارجع</button></div></div>`);
 }
 function endScreen() {
-  const r = run, day = r.day, won = r.hearts > 0, low = lowStock(); run = null;
-  if (!won) return show("lose", `<div class="box mid split"><div class="trio mad">${who3d(order.who, "mad")}</div><div><h1>المحل قفل بدري</h1>
-      <p class="lead">خسرت القلوب التلاتة بعد ${r.i} زباين، وفلوس اليوم مش هتتحسب. البضاعة رجعت الرف.</p>
-      <button class="big" data-go="day" data-day="${day}">جرّب تاني</button><button class="plain" data-go="home">ارجع للمحل</button></div></div>`);
-  show("end", `<div class="box mid split"><div><div class="center">${stars(Math.min(3, r.hearts))}</div><h1>${r.record ? "أحسن دخل ليك!" : `خلص يوم ${day}`}</h1>
+  const r = run, day = r.day, low = lowStock(); run = null;
+  show("end", `<div class="box mid split"><div><h1>${r.record ? "أحسن دخل ليك!" : `خلص يوم ${day}`}</h1>
     <p class="lead">رضّيت ${r.served} زباين من ${r.queue.length}.</p>
     <div class="sheet"><div><span>بيع</span><span>${egp(r.sales)}</span></div><div><span>بقشيش</span><span>${egp(r.tips)}</span></div>
     ${r.paid ? `<div><span>سيد سدّد النوتة القديمة</span><span>${egp(r.paid)}</span></div>` : ""}

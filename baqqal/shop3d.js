@@ -8,7 +8,7 @@ const mesh = (parts, mat = M.plain()) => new T.Mesh(join(parts), mat);
 const glass = (o = .16) => new T.MeshStandardMaterial({ color: "#e6f6fb", transparent: true, opacity: o, roughness: .05, metalness: .1, envMapIntensity: 1.8, depthWrite: false, side: T.DoubleSide });
 const flat = (tex, o = {}) => new T.MeshBasicMaterial({ map: tex, toneMapped: false, ...o });
 let W, units, slots = [], hits = [], renderer, inside, outside, cam, host = null, mode = "", keeper, guest = null, arrows = [], flying = [], carryBox = null, clock = 0, state = null, builtFront = "";
-const unitOf = {}, boxesAt = [];
+const unitOf = {}, boxesAt = [], trailPts = [], trailM = new THREE.Matrix4(), trailS = new THREE.Vector3(); let trail = null;
 
 /* ---------- تجهيز ---------- */
 function envFor(r) {                 // إضاءة سوبر ماركت: صفوف كشافات في السقف
@@ -17,21 +17,59 @@ function envFor(r) {                 // إضاءة سوبر ماركت: صفوف
   const f = new T.Mesh(new T.PlaneGeometry(40, 40), new T.MeshBasicMaterial({ color: "#a8957c" })); f.rotation.x = -Math.PI / 2; f.position.y = -4; s.add(f);
   return new T.PMREMGenerator(r).fromScene(s, .03).texture;
 }
-function lights(s, sun = 2.1) { s.add(new T.HemisphereLight("#ffffff", "#c9a987", 1.5)); const d = new T.DirectionalLight("#fff3dc", sun); d.position.set(-.45, 1, .75); s.add(d); }
+function lights(s, sun = 2.1) { s.add(new T.HemisphereLight("#fff6e6", "#cfa27a", 1.55)); const d = new T.DirectionalLight("#fff3dc", sun); d.position.set(-.45, 1, .75); s.add(d); }
 function setup(r, w, h, ratio) { r.setPixelRatio(ratio); r.setSize(w, h, false); r.toneMapping = T.NeutralToneMapping; r.toneMappingExposure = 1; return r; }
-function floorTex() {
-  const c = M.canvas(256, 256), x = c.getContext("2d"); x.fillStyle = "#efe6d6"; x.fillRect(0, 0, 256, 256); x.fillStyle = "#e4d8c2"; x.fillRect(0, 0, 128, 128); x.fillRect(128, 128, 128, 128);
-  x.strokeStyle = "#cdbfa6"; x.lineWidth = 3; x.strokeRect(0, 0, 128, 128); x.strokeRect(128, 128, 128, 128); x.fillStyle = "rgba(255,255,255,.25)"; for (const [a, b] of [[20, 20], [150, 150], [150, 20], [20, 150]]) { x.beginPath(); x.moveTo(a, b + 60); x.lineTo(a + 60, b); x.lineTo(a + 75, b); x.lineTo(a, b + 75); x.fill(); }
-  const t = M.texture(c); t.wrapS = t.wrapT = T.RepeatWrapping; return t;
+function floorTex() {                // بلاط بلدي: وردة في كل بلاطة
+  const c = M.canvas(256, 256), x = c.getContext("2d"); x.fillStyle = "#f1e4cb"; x.fillRect(0, 0, 256, 256);
+  const petal = (px, py, n, r1, r2, col, off = 0) => { x.fillStyle = col; for (let i = 0; i < n; i++) { const a = off + i * Math.PI * 2 / n; x.beginPath(); x.ellipse(px + Math.cos(a) * r1, py + Math.sin(a) * r1, r2, r2 * .48, a, 0, 7); x.fill(); } };
+  const dot = (px, py, r, col) => { x.fillStyle = col; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill(); };
+  for (const px of [0, 256]) for (const py of [0, 256]) { dot(px, py, 62, "#dcae7c"); dot(px, py, 50, "#f1e4cb"); dot(px, py, 30, "#b9694a"); dot(px, py, 14, "#f1e4cb"); }
+  petal(128, 128, 8, 50, 28, "#8fb0a6"); petal(128, 128, 4, 34, 26, "#b9694a", Math.PI / 4); dot(128, 128, 17, "#f1e4cb"); dot(128, 128, 9, "#dcae7c"); for (const [px, py] of [[128, 6], [128, 250], [6, 128], [250, 128]]) petal(px, py, 4, 11, 9, "#8fb0a6", Math.PI / 4);
+  x.strokeStyle = "rgba(110,80,55,.35)"; x.lineWidth = 3; x.strokeRect(0, 0, 256, 256);
+  const t = M.texture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t;
+}
+// المناظر اللي في البراويز: شارع الحارة، النيل والكباري، والأهرامات وقت المغرب، ودهان الحيطان نفسها
+function scene(kind, W_, H_) {
+  const c = M.canvas(W_, H_), x = c.getContext("2d"), r = rnd(kind.length * 77 + 5), sky = (...l) => { const q = x.createLinearGradient(0, 0, 0, H_); l.forEach((v, i) => q.addColorStop(i / (l.length - 1), v)); x.fillStyle = q; x.fillRect(0, 0, W_, H_); }, box = (a, b, w, h, col) => { x.fillStyle = col; x.fillRect(a, b, w, h); }, tri = (a, b, w, h, col) => { x.fillStyle = col; x.beginPath(); x.moveTo(a, b); x.lineTo(a + w, b); x.lineTo(a + w / 2, b - h); x.fill(); }, disc = (a, b, q, col) => { x.fillStyle = col; x.beginPath(); x.arc(a, b, q, 0, 7); x.fill(); };
+  const palm = (a, b, h) => { x.strokeStyle = "#6b4426"; x.lineWidth = h * .07; x.beginPath(); x.moveTo(a, b); x.quadraticCurveTo(a + h * .1, b - h * .5, a + h * .04, b - h); x.stroke(); x.strokeStyle = "#2c7a3c"; x.lineWidth = h * .05; for (let i = 0; i < 8; i++) { const q = Math.PI * (1.02 + i * .137); x.beginPath(); x.moveTo(a + h * .04, b - h); x.quadraticCurveTo(a + h * .04 + Math.cos(q) * h * .3, b - h + Math.sin(q) * h * .36, a + h * .04 + Math.cos(q) * h * .5, b - h + Math.sin(q) * h * .1 + h * .1); x.stroke(); } };
+  if (kind === "حارة") {
+    sky("#7cc4e8", "#cdeaf5"); for (let i = 0; i < 14; i++) { const a = r() * W_, b = 20 + r() * 50; for (const k of [0, 26, 50]) disc(a + k, b - (k === 26 ? 9 : 0), 20, "#ffffff"); }
+    for (let a = 0; a < W_;) { const w = 130 + r() * 130, h = H_ * (.5 + r() * .38), y = H_ - h, col = ["#e7a06a", "#d9705a", "#f0cf7a", "#8fb8a6", "#c98f9f", "#efe0c4", "#7fa6c4"][Math.floor(r() * 7)]; box(a, y, w, h, col); box(a, y, w, 9, M.dark(col, .75)); box(a + w - 5, y, 5, h, M.dark(col, .8));
+      for (let yy = y + 26; yy < H_ - 110; yy += 66) for (let xx = a + 18; xx < a + w - 40; xx += 50) { box(xx - 3, yy - 3, 34, 46, "#fff3df"); box(xx, yy, 28, 40, r() > .35 ? "#3c5a68" : "#ffe29a"); box(xx, yy, 3, 40, "#2f7d5a"); box(xx + 25, yy, 3, 40, "#2f7d5a"); if (r() > .6) { box(xx - 7, yy + 32, 42, 4, "#5b3a22"); for (let k = 0; k < 6; k++) box(xx - 6 + k * 7.6, yy + 20, 2, 14, "#5b3a22"); } }
+      if (r() > .4) { const yy = y + 78; x.strokeStyle = "#f4f4f4"; x.lineWidth = 2; x.beginPath(); x.moveTo(a + 14, yy); x.lineTo(a + w - 14, yy); x.stroke(); for (let k = 0; k < 4; k++) box(a + 24 + k * (w - 50) / 4, yy, 17, 24, ["#ffffff", "#e0507a", "#1e6fd9", "#ffd23a"][k]); }
+      const s = ["#d93a28", "#12807c", "#1e6fd9", "#c9731a"][Math.floor(r() * 4)]; box(a + 12, H_ - 74, w - 24, 74, "#4a3524"); box(a + 20, H_ - 62, w - 40, 62, "#ffe9b0"); for (let k = 0; k < 8; k++) box(a + 6 + k * (w - 12) / 8, H_ - 92, (w - 12) / 8 + 1, 24, k % 2 ? "#ffffff" : s); M.word(x, ["قهوة", "فرن", "عصير", "حلاق", "كشري", "مكوجي", "فول"][Math.floor(r() * 7)], a + w / 2, H_ - 108, w - 30, 30, "#33202a"); a += w; }
+  }
+  if (kind === "النيل") {
+    sky("#4fa9d8", "#bfe3ee", "#fdf0cf"); disc(W_ * .3, H_ * .25, 34, "#fff1a8"); for (let a = 0; a < W_; a += 48 + r() * 46) { const h = 70 + r() * 110; box(a, H_ * .68 - h, 40 + r() * 40, h, ["#9fb6c4", "#b9c8cf", "#8aa5b5", "#cbbfa8"][Math.floor(r() * 4)]); for (let k = 0; k < 7; k++) box(a + 6 + k % 3 * 12, H_ * .68 - h + 10 + Math.floor(k / 3) * 22, 6, 10, "#f6e7a8"); }
+    for (const a of [W_ * .18, W_ * .72]) { box(a - 8, 46, 16, H_ * .68 - 46, "#c9a47a"); box(a - 15, 40, 30, 34, "#b58a5c"); box(a - 1.5, 8, 3, 34, "#7a5a3a"); } const wy = H_ * .68; box(0, wy, W_, H_ - wy, "#2f86ad"); for (let i = 0; i < 220; i++) box(r() * W_, wy + 6 + r() * (H_ - wy), 18 + r() * 46, 2.4, "rgba(255,255,255,.3)");
+    for (const a of [W_ * .1, W_ * .36, W_ * .55, W_ * .86]) { x.fillStyle = "#ffffff"; x.beginPath(); x.moveTo(a, wy + 28); x.quadraticCurveTo(a + 70, wy - 50, a + 22, wy - 116); x.quadraticCurveTo(a - 6, wy - 30, a, wy + 28); x.fill(); x.fillStyle = "#7a3f22"; x.beginPath(); x.moveTo(a - 44, wy + 30); x.lineTo(a + 66, wy + 30); x.quadraticCurveTo(a + 10, wy + 62, a - 44, wy + 30); x.fill(); }
+    for (let a = 30; a < W_; a += 210 + r() * 190) palm(a, H_, 110 + r() * 60); box(0, H_ - 16, W_, 16, "#4f8f4a");
+  }
+  if (kind === "الأهرامات") {
+    sky("#5a3a7a", "#e0607a", "#ffb35a", "#ffe3a0"); disc(W_ * .5, H_ * .6, 74, "#fff0b0"); tri(W_ * .08, H_, 620, 300, "#b06a3c"); tri(W_ * .08 + 310, H_, 310, 150, "rgba(70,30,40,.28)"); tri(W_ * .58, H_, 700, 330, "#a35c36"); tri(W_ * .4, H_, 330, 160, "#c27c46");
+    for (let i = 0; i < 90; i++) box(r() * W_, H_ - 20 - r() * 12, 30 + r() * 80, 3, "rgba(255,220,150,.4)"); box(0, H_ - 22, W_, 22, "#d99a56"); for (const a of [.04, .34, .52, .55, .95]) palm(W_ * a, H_ - 8, 150 + a * 50);
+    for (let k = 0; k < 3; k++) { const a = W_ * .44 + k * 95, b = H_ - 22; x.fillStyle = "#4a2a22"; x.beginPath(); x.ellipse(a, b - 46, 30, 16, 0, 0, 7); x.ellipse(a, b - 62, 11, 12, 0, 0, 7); x.fill(); for (const q of [-20, -12, 14, 22]) box(a + q, b - 40, 5, 42, "#4a2a22"); x.strokeStyle = "#4a2a22"; x.lineWidth = 9; x.beginPath(); x.moveTo(a + 26, b - 48); x.quadraticCurveTo(a + 48, b - 50, a + 46, b - 84); x.stroke(); box(a + 42, b - 92, 20, 10, "#4a2a22"); }
+  }
+  if (kind === "دهان") {             // دهان نعناعي وكورنيشة بيضا وبراويز جبس خفيفة
+    sky("#b4e0d3", "#a3d6c8"); box(0, 0, W_, 24, "#fffaf0"); box(0, 24, W_, 5, "#7fbcae"); box(0, 32, W_, 4, "#fffaf0"); x.lineWidth = 5; x.strokeStyle = "#7fbcae"; x.strokeRect(33, 67, W_ - 60, H_ - 106); x.strokeStyle = "#e9f8f2"; x.strokeRect(29, 63, W_ - 60, H_ - 106);
+  }
+  return M.texture(c);
+}
+function mural(z, r) {               // الحيطة في آخر الممر: لون الجناح ورقمه واسمه
+  const c = M.canvas(512, 400), x = c.getContext("2d"); x.fillStyle = z.color; x.fillRect(0, 0, 512, 400); x.globalAlpha = .16; x.fillStyle = "#fff";
+  if (r % 3 === 0) for (let i = -4; i < 9; i++) { x.beginPath(); x.moveTo(i * 80, 400); x.lineTo(i * 80 + 40, 400); x.lineTo(i * 80 + 240, 0); x.lineTo(i * 80 + 200, 0); x.fill(); }
+  if (r % 3 === 1) for (let i = 0; i < 40; i++) { x.beginPath(); x.arc(i * 97 % 512, i * 61 % 400, 10 + i * 13 % 22, 0, 7); x.fill(); }
+  if (r % 3 === 2) for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; x.beginPath(); x.moveTo(256, 170); x.lineTo(256 + Math.cos(a) * 500, 170 + Math.sin(a) * 500); x.lineTo(256 + Math.cos(a + .26) * 500, 170 + Math.sin(a + .26) * 500); x.fill(); }
+  x.globalAlpha = 1; x.fillStyle = "#ffd23a"; x.beginPath(); x.arc(256, 140, 92, 0, 7); x.fill(); M.word(x, String(z.no), 256, 152, 130, 140, z.color); M.word(x, z.name, 256, 312, 470, 120, "#fff"); return M.texture(c);
 }
 let blobTex; const blob = (w, d, o = .34) => {
   if (!blobTex) { const c = M.canvas(64, 64), x = c.getContext("2d"), g = x.createRadialGradient(32, 32, 6, 32, 32, 32); g.addColorStop(0, "rgba(50,28,20,1)"); g.addColorStop(.6, "rgba(50,28,20,.6)"); g.addColorStop(1, "rgba(50,28,20,0)"); x.fillStyle = g; x.fillRect(0, 0, 64, 64); blobTex = M.texture(c); }
   const m = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshBasicMaterial({ map: blobTex, transparent: true, opacity: o, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = .3; return m;
 };
 function board(text, w, h, bg, fg = "#fff", border) {   // يافطة مكتوبة
-  const c = M.canvas(512, Math.round(512 * h / w)), x = c.getContext("2d"); x.fillStyle = bg; x.fillRect(0, 0, 512, c.height);
+  const c = M.canvas(512, Math.round(512 * h / w)), x = c.getContext("2d"); if (bg) { x.fillStyle = bg; x.fillRect(0, 0, 512, c.height); }
   if (border) { x.strokeStyle = border; x.lineWidth = 12; x.strokeRect(8, 8, 496, c.height - 16); }
-  M.word(x, text, 256, c.height * .54, 470, c.height * .74, fg); return new T.Mesh(new T.PlaneGeometry(w, h), flat(M.texture(c)));
+  M.word(x, text, 256, c.height * .54, 470, c.height * .74, fg); return new T.Mesh(new T.PlaneGeometry(w, h), flat(M.texture(c), { transparent: !bg }));
 }
 
 /* ---------- وحدات العرض ---------- */
@@ -45,16 +83,16 @@ const spots = (top, low) => q => [q.x, ...(q.front ? low : top)];
 const head = (c, z, d) => [cube(264, 25, d, c, 132, HEAD + 12.5, z), cube(264, 2, d + 1, "#ffd23a", 132, HEAD + 1, z), cube(264, 2, d + 1, "#ffd23a", 132, HEAD + 24, z)];
 const backWall = (c, from, tint) => [cube(264, HEAD - from, 5, tint, 132, (HEAD + from) / 2, 3), cube(5, HEAD - from, 9, "#aeb9c0", 3, (HEAD + from) / 2, 5), cube(5, HEAD - from, 9, "#aeb9c0", 261, (HEAD + from) / 2, 5), ...head(c, 6, 10)];
 const FIX = {
-  shelf(c) {
-    const wood = "#a9692d", pale = M.light(c, .84), g = [cube(256, 150, 4, pale, 132, 82, 58), cube(5, HEAD, 108, wood, 2.5, HEAD / 2, 54), cube(5, HEAD, 108, wood, 261.5, HEAD / 2, 54), cube(5.6, HEAD, 3, M.light(wood, .25), 2.5, HEAD / 2, 108), cube(5.6, HEAD, 3, M.light(wood, .25), 261.5, HEAD / 2, 108), cube(254, 8, 104, "#5b3a1c", 132, 4, 52), ...head(c, 82, 52)];
+  shelf(c, L) {
+    const wood = L[0], pale = M.light(c, .84), g = [cube(256, 150, 4, pale, 132, 82, 58), cube(5, HEAD, 108, wood, 2.5, HEAD / 2, 54), cube(5, HEAD, 108, wood, 261.5, HEAD / 2, 54), cube(5.6, HEAD, 3, M.light(wood, .25), 2.5, HEAD / 2, 108), cube(5.6, HEAD, 3, M.light(wood, .25), 261.5, HEAD / 2, 108), cube(254, 8, 104, M.dark(wood, .6), 132, 4, 52), ...head(c, 82, 52)];
     // خروم ضهر الرف الحديد، وضل تحت كل دور
     for (const x of [48, 132, 216]) for (const d of [-41.5, 41.5]) if (x + d > 8 && x + d < 256) g.push(cube(1.6, 146, .6, M.dark(pale, .8), x + d, 82, 60.3));
     TIER.forEach((y, k) => { g.push(cube(254, 2, 46, "#f3eadb", 132, y - 1, 83), cube(254, 9.5, 1.4, c, 132, y - 4.4, 106)); if (k) g.push(cube(254, 5, .6, M.dark(pale, .78), 132, y + PITCH - 4.5, 60.5)); });
     g.push(cube(254, 5, .6, M.dark(pale, .78), 132, HEAD - 3, 60.5), cube(246, 1.6, 5, "#ffffff", 132, HEAD - 1, 100));
     return { parts: g, slot: pairOf(44), tags: pairTags, sign: 108.8 };
   },
-  fridge(c) {                        // تلاجة عرض واقفة: 3 أبواب إزاز وإضاءة بيضا
-    const st = "#dfe6ea", ink = "#2b343a", g = [cube(256, 150, 4, "#f2fafd", 132, 82, 58), cube(6, HEAD, 108, st, 3, HEAD / 2, 54), cube(6, HEAD, 108, st, 261, HEAD / 2, 54), cube(264, 8, 108, ink, 132, 4, 54), ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => cube(15, 1.4, .8, "#55636b", 22 + i * 20, 4, 108.4)), ...head(c, 82, 56)];
+  fridge(c, L) {                     // تلاجة عرض واقفة: 3 أبواب إزاز وإضاءة بيضا
+    const st = L[0], ink = "#2b343a", g = [cube(256, 150, 4, "#f2fafd", 132, 82, 58), cube(6, HEAD, 108, st, 3, HEAD / 2, 54), cube(6, HEAD, 108, st, 261, HEAD / 2, 54), cube(264, 8, 108, ink, 132, 4, 54), ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => cube(15, 1.4, .8, "#55636b", 22 + i * 20, 4, 108.4)), ...head(c, 82, 56)];
     TIER.forEach((y, k) => { g.push(cube(252, 1.4, 44, "#e4f1f6", 132, y - .8, 82), cube(252, 9.5, 1, "#ffffff", 132, y - 4.4, 105.4)); if (k) g.push(cube(252, 2, 2, "#ffffff", 132, y + PITCH - 3.4, 100)); });
     for (const x of [7, 90, 174, 257]) g.push(cube(4, 148, 3, ink, x, 83, 110)); for (const y of [9.6, 155.6]) g.push(cube(252, 3, 3, ink, 132, y, 110)); for (const x of [84, 168, 251]) g.push(cube(2.6, 40, 2.6, "#c3ccd2", x - 2, 84, 114), cube(2, 2, 5, "#c3ccd2", x - 2, 66, 112), cube(2, 2, 5, "#c3ccd2", x - 2, 102, 112));
     const lit = new T.Mesh(join([7, 90, 174, 257].map(x => cube(1.6, 140, 1.6, "#ffffff", x, 82, 103))), new T.MeshBasicMaterial({ color: "#f4fdff" })), see = [lit];
@@ -84,6 +122,41 @@ const FIX = {
     for (let i = 0; i < 6; i++) { const x = 216 - 84 * (i % 3), y = i < 3 ? 52 : 31, z = i < 3 ? 32 : 83; const k = [cube(81, 2, 48, wd, 0, 0, 0), cube(81, 9, 2, wd, 0, 4, 24), cube(81, 9, 2, M.dark(wd), 0, 4, -24), cube(2, 9, 48, M.dark(wd, .9), 40, 4, 0), cube(2, 9, 48, M.dark(wd, .9), -40, 4, 0), cube(78, 1, 45, "#5fae4a", 0, 1.4, 0)]; g.push(at(join(k), x, y, z, .36)); }
     return { parts: g, slot: spots([53, 32, .36, "heap", 42], [32, 83, .36, "heap", 42]), tags: q => [q.front ? [20, 109.6, -.1] : [98, 8, 0]], sign: 11.8 };
   },
+};
+// شكل كل قسم: [لون الجسم، لون اليافطة، الحلية اللي فوق، لونها التاني، المجسّم الكبير]
+const LOOK = {
+  "مشروبات سخنة": ["#5b3a22", "#3b2414", "awning", "#f3e3c3", "قهوة"], "فطار": ["#e9b94a", "#c9731a", "sun", "#ffe08a", "عسل"], "رز ومكرونة وبقوليات": ["#a9692d", "#0c5553", "sacks", "#d8b98a", "مكرونة"],
+  "زيوت ومعلبات": ["#55636b", "#2b343a", "lamps", "#ffd23a", "صلصة"], "صوصات وبهارات": ["#b5452c", "#8d1d10", "arches", "#ffb52e", "كاتشب"],
+  "التلاجة": ["#f4f8fa", "#1e6fd9", "cow", "#ffffff", "لبن"], "حاجة ساقعة": ["#c8141f", "#a30f19", "bulbs", "#ffffff", "بيبصي"], "مية وعصير": ["#37a5dc", "#0d6fa8", "waves", "#dff4fc", "عصير"],
+  "الفريزر": ["#dfe6ea", "#3a8fc4", "ice", "#ffffff", "فراخ"], "الجزارة والسمك": ["#f4f8fa", "#a3202c", "awning", "#ffffff", "سمك"],
+  "شوكولاتة": ["#4a2413", "#6b3417", "drip", "#8a4a22", "شوكولاتة"], "بسكوت وكيك": ["#f2a7c0", "#c8447a", "scallop", "#fff3df", "كيك"], "شيبسي وفشار": ["#f2c21a", "#d93a28", "bulbs", "#ffffff", "تيبسي"],
+  "حلويات ولب": ["#8fd6c8", "#7d53a0", "canes", "#ff5a8a", "مصاصة"], "آيس كريم": ["#ffd5e2", "#e0578c", "scallop", "#ffffff", "كورنيطو"],
+  "خضار": ["#8a5426", "#2f7d32", "awning", "#ffffff", "طماطم"], "خضار أخضر": ["#8a5426", "#5b9a2f", "awning", "#f5f0c8", "خس"], "المخبز": ["#d9a25a", "#8a5426", "arches", "#f7dca6", "عيش بلدي"],
+  "فاكهة": ["#8a5426", "#d9651a", "awning", "#fff3df", "موز"], "فاكهة الموسم": ["#8a5426", "#b8336a", "awning", "#ffe9b0", "مانجة"],
+  "نضافة": ["#e8f3f8", "#1b8fb8", "bubbles", "#a9dcf0", "جردل"], "عناية": ["#f7e3ea", "#a8447f", "bulbs", "#fff3df", "شامبو"], "البيبي والعيال": ["#fff0c9", "#4fa7c9", "clouds", "#ffffff", "كورة"],
+  "المطبخ ولوازم البيت": ["#c3ccd2", "#4a555c", "lamps", "#ff7a3a", "براد"], "مكتبة": ["#2f5d3a", "#24452c", "books", "#e9c48e", "ألوان"],
+};
+const LOOK_AR = ["#0f7a45", "#b3202c", "#c9861a", "#1d6f8f", "#7a3b8f", "#8d1d10", "#2a7a6a", "#a8632a", "#24589c", "#5d7a22"];     // البلاد العربية: عقود ومشربيات، وكل بلد لونها
+const lookOf = s => LOOK[s.name] || (i => ["#e9d2a8", LOOK_AR[i % LOOK_AR.length], i % 2 ? "domes" : "arches", "#ffd23a", s.items[0]])(W.units.indexOf(s) - 25);
+const TOP = HEAD + 25;
+const half = (r, d, c, x, y, z, up = -1) => at(M.paint(new T.CylinderGeometry(r, r, d, 18, 1, false, -Math.PI / 2, Math.PI), c), x, y, z, up * Math.PI / 2, 0, 0);   // نص دايرة لفوق، أو لتحت لو up = 1
+const TRIM = {
+  awning: (c, b, z) => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].flatMap(i => [cube(24, 2, 46, i % 2 ? b : c, 12 + i * 24, TOP + 9, z + 16, .5), half(12, 2, i % 2 ? b : c, 12 + i * 24, TOP - 2, z + 36, 1)]),
+  scallop: (c, b, z) => [cube(264, 7, 3, b, 132, TOP + 2, z + 2), ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => cyl(12, 12, 3, i % 2 ? b : c, 12 + i * 24, TOP + 6, z, Math.PI / 2))],
+  arches: (c, b, z) => [0, 1, 2].flatMap(i => [half(44, 5, c, 44 + i * 88, TOP - 1, z), half(33, 6, b, 44 + i * 88, TOP - 1, z), half(23, 7, c, 44 + i * 88, TOP - 1, z), ball(4, b, 44 + i * 88, TOP + 46, z)]),
+  domes: (c, b, z) => [44, 220].flatMap(x => [ball(26, c, x, TOP + 4, z - 24, [1, 1.15, 1], 0, 16), cyl(1, 1, 14, b, x, TOP + 38, z - 24), ball(3.4, b, x, TOP + 45, z - 24), cyl(27, 27, 5, b, x, TOP + 1, z - 24)]),
+  sun: (c, b, z) => [half(40, 5, b, 132, TOP - 1, z), half(29, 7, "#ffb52e", 132, TOP - 1, z), ...[0, 1, 2, 3, 4, 5, 6].map(i => { const a = Math.PI * (i + .5) / 7; return cube(4, 15, 4, "#ffb52e", 132 + Math.cos(a) * 52, TOP + Math.sin(a) * 52, z, 0, 0, a - Math.PI / 2); })],
+  sacks: (c, b, z) => [30, 62, 202, 234].flatMap((x, i) => [ball(17, i % 2 ? b : "#c9a26a", x, TOP + 13, z - 24, [1, 1, .8]), cyl(4, 8, 7, i % 2 ? b : "#c9a26a", x, TOP + 31, z - 24), cube(9, 2, 9, c, x, TOP + 28, z - 24)]),
+  lamps: (c, b, z) => [50, 214].flatMap(x => [tubeTo([x, TOP, z - 6], [x, TOP + 24, z + 10], 1.4, "#2b343a"), cyl(4, 14, 11, b, x, TOP + 20, z + 18), ball(5, "#fff6cf", x, TOP + 14, z + 18)]),
+  bulbs: (c, b, z) => [cube(200, 30, 5, c, 132, TOP + 14, z), cube(208, 3, 7, b, 132, TOP + 30, z), ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => ball(4, i % 2 ? "#ffe23a" : "#ffffff", 42 + i * 20, TOP + 14, z + 4))],
+  waves: (c, b, z) => [0, 1, 2, 3, 4, 5].flatMap(i => [cyl(22, 22, 4, i % 2 ? c : "#4fb8e6", 22 + i * 44, TOP + 2, z, Math.PI / 2, 0, 0, 20), ball(3.4, b, 30 + i * 41, TOP + 30 + i % 3 * 6, z)]),
+  ice: (c, b, z) => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => at(M.paint(new T.ConeGeometry(8, 15 + i * 7 % 19, 5), i % 3 ? b : "#bfe9fb"), 12 + i * 22, TOP + 7, z - i % 2 * 5)),
+  drip: (c, b, z) => [cube(264, 8, 10, c, 132, TOP + 4, z), ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => at(M.paint(new T.CapsuleGeometry(8, 6 + i * 11 % 15, 4, 8), c), 14 + i * 23.6, TOP - 1 - i * 11 % 15 / 3, z + 1)), ...[0, 1].flatMap(i => [0, 1, 2].map(k => cube(18, 11, 9, b, 26 + i * 168 + k * 21, TOP + 15, z - 8)))],
+  canes: (c, b, z) => [22, 242].flatMap(x => [...[0, 1, 2, 3, 4, 5].map(i => cyl(5, 5, 8, i % 2 ? "#ffffff" : b, x, TOP + 4 + i * 8, z)), ball(8, b, x, TOP + 52, z), ]).concat([70, 101, 163, 194].map((x, i) => ball(11, ["#ff5a8a", "#ffe23a", "#57c7f5", "#8fd35a"][i], x, TOP + 10, z))),
+  cow: (c, b, z) => [cube(200, 28, 5, b, 132, TOP + 14, z), ...[[60, 18, 11], [92, 8, 8], [176, 20, 12], [206, 8, 9], [130, 24, 6]].map(([x, y, r]) => cyl(r, r, 6, "#33424b", x, TOP + y - 2, z + .6, Math.PI / 2)), cube(208, 3, 7, c, 132, TOP + 29, z)],
+  bubbles: (c, b, z) => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(i => ball(6 + i * 7 % 9, i % 3 ? b : "#ffffff", 14 + i * 20, TOP + 8 + i * 13 % 24, z - 8 - i * 5 % 14)),
+  clouds: (c, b, z) => [50, 132, 214].flatMap((x, i) => [ball(15, b, x, TOP + 13, z), ball(11, b, x - 17, TOP + 9, z), ball(12, b, x + 17, TOP + 10, z), ball(4, ["#ffd23a", "#ff8fb0", "#8fd35a"][i], x, TOP + 36, z)]),
+  books: (c, b, z) => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map(i => cube(12, 24 + i * 7 % 13, 24, ["#d93a28", "#1e6fd9", "#f2c21a", "#7d53a0", "#3d9a4b"][i % 5], 42 + i * 13.6, TOP + 12 + i * 7 % 13 / 2, z - 16, 0, 0, i === 9 ? .2 : 0)),
 };
 const rnd = s => { let a = s; return () => (a = (a * 16807 + 11) % 2147483647) / 2147483647; };
 function arrange(name, how, depth, W0 = 81, tiers = 2) {        // أماكن القطع في الخانة، اللي قدام الأول
@@ -125,10 +198,14 @@ function flagTex(l) { const c = M.canvas(96, 64), x = c.getContext("2d"); l.forE
   if (l.length === 4) { x.fillStyle = "#0b7a3b"; for (const [y, w] of [[18, 7], [27, 11], [36, 15]]) { x.beginPath(); x.moveTo(48, y - 2); x.lineTo(48 + w, y + 10); x.lineTo(48 - w, y + 10); x.fill(); } x.fillRect(46, 44, 4, 5); }
   if (l.length === 1) { x.strokeStyle = "#ffffff"; x.beginPath(); x.moveTo(48, 52); x.lineTo(48, 26); x.stroke(); for (const d of [-1, 1]) for (const e of [-8, 0, 9]) { x.beginPath(); x.moveTo(48, 26); x.quadraticCurveTo(48 + d * 14, 16 + e * .6, 48 + d * 22, 26 + e); x.stroke(); } }
   return M.texture(c); }
+async function giant(g, p, z) {       // مجسّم كبير فوق القسم، يبان من آخر المحل
+  const [w, h] = M.size(p), m = new T.Mesh(M.geometry(p), await M.material(p)), k = Math.min(46 / h, 74 / w); m.scale.setScalar(k); m.position.set(132, TOP, z); g.add(m);
+}
 function buildUnit(u) {
-  const { s, g } = u, in_ = u.in = new T.Group(), f = FIX[FIXTURES[s.name] || "shelf"](W.color(s)); f.parts.push(...backed(s)); u.f = f; u.built = true;
+  const { s, g } = u, in_ = u.in = new T.Group(), L = lookOf(s), kind = FIXTURES[s.name] || "shelf", f = FIX[kind](L[1], L), zt = tall(s) ? 84 : 12; f.parts.push(...backed(s), ...TRIM[L[2]](L[1], L[3], zt)); u.f = f; u.built = true;
   g.add(mesh(f.parts), in_); if (f.extra) in_.add(...f.extra);
-  const sign = board(s.name, 150, 22, W.color(s)); sign.position.set(132, HEAD + 12.5, f.sign); g.add(sign);
+  const sign = board(s.name, 150, 22, null);
+  if (L[4]) giant(g, L[4], tall(s) ? 48 : 30); sign.position.set(132, HEAD + 12.5, f.sign); g.add(sign);
   const fl = FLAGS[s.name]; if (fl) for (const x of [34, 230]) { const q = new T.Mesh(new T.PlaneGeometry(26, 17), flat(flagTex(fl))); q.position.set(x, HEAD + 12.5, f.sign); g.add(q); }
   const N = s.items.length; u.plan = PLAN(s.name); u.tagCanvas = M.canvas(TAG[0], TAG[1] * N); u.tagTex = M.texture(u.tagCanvas); u.tagTex.anisotropy = 8; const tm = flat(u.tagTex, { transparent: true });
   s.items.forEach((p, i) => { for (const [y, z, rx] of f.tags(u.plan[i])) {
@@ -148,9 +225,21 @@ function refill(p) { const s = slots[p], n = state.shelf[p] || 0; if (s?.mesh) s
 /* ---------- المبنى ---------- */
 function buildInside() {
   inside = new T.Scene(); inside.background = new T.Color("#0c5553"); inside.fog = null; lights(inside);
-  const w = W.w, h = W.h, t = floorTex(); t.repeat.set(w / 110, h / 110);
+  const w = W.w, h = W.h, t = floorTex(); t.repeat.set(w / 92, h / 92);
   const fl = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map: t, roughness: .42, envMapIntensity: .35 })); fl.rotation.x = -Math.PI / 2; fl.position.set(w / 2, 0, h / 2); inside.add(fl);
-  const wl = "#f3e3c3", teal = "#12807c", X = W.mid, parts = [cube(w, ROOF, 8, wl, w / 2, ROOF / 2, 36), cube(w, 8, 3, teal, w / 2, 196, 41), cube(w, 34, 2, teal, w / 2, 17, 41), cube(w, 4, 3, "#ffd23a", w / 2, 36, 41), ...[-4, w + 4].flatMap(x => [cube(8, ROOF, h, wl, x, ROOF / 2, h / 2), cube(10, 34, h, teal, x, 17, h / 2), cube(10, 4, h, "#ffd23a", x, 36, h / 2)]), cube(w, ROOF, 8, wl, w / 2, ROOF / 2, h + 4), cube(w, 34, 10, teal, w / 2, 17, h + 4), cube(w, 4, 10, "#ffd23a", w / 2, 36, h + 4)];
+  W.zones.forEach((z, r) => {
+    const u = W.units[r * 5], front = u.flip ? u.y - 165 : u.y + 110, d = 165 + (u.flip ? 8 : 0);
+    const mt = flat(mural(z, r)); for (const k of [0, 1]) { const p = new T.Mesh(new T.PlaneGeometry(112, 84), mt); p.position.set(k ? w - 1.4 : 1.4, 176, front + d / 2); p.rotation.y = k ? -Math.PI / 2 : Math.PI / 2; inside.add(p); }
+  });
+  const bt = scene("دهان", 512, 416); bt.wrapS = bt.wrapT = T.RepeatWrapping; bt.anisotropy = 8;
+  for (const [len, px, pz, ry] of [[h, .4, h / 2, Math.PI / 2], [h, w - .4, h / 2, -Math.PI / 2], [w, w / 2, h - .4, Math.PI], [w, w / 2, 40.5, 0]]) {      // نفس الدهان على الأربع حيطان
+    const geo = new T.PlaneGeometry(len, ROOF - 38), uv = geo.attributes.uv; for (let k = 0; k < 4; k++) uv.setXY(k, uv.getX(k) * Math.round(len / 270), uv.getY(k) * (ROOF - 38) / 218); const q = new T.Mesh(geo, flat(bt)); q.position.set(px, 38 + (ROOF - 38) / 2, pz); q.rotation.y = ry; inside.add(q);
+  }
+  const art = { "حارة": scene("حارة", 1024, 400), "النيل": scene("النيل", 1024, 400), "الأهرامات": scene("الأهرامات", 1600, 400) };   // براويز
+  const hangArt = (k, x, z, ry, a, b) => { const f = new T.Group(), q = new T.Mesh(new T.PlaneGeometry(a, b), flat(art[k])); q.position.z = 2.2; f.add(mesh([cube(a + 12, b + 12, 3, "#5b3a22"), cube(a + 5, b + 5, 3.6, "#ffd23a")]), q); f.position.set(x, 138, z); f.rotation.y = ry; inside.add(f); };
+  for (const [n, z] of [620, 1170, 1720].entries()) if (z < h) { const k = ["حارة", "النيل", "الأهرامات"]; hangArt(k[n], 2, z, Math.PI / 2, 180, k[n] === "الأهرامات" ? 64 : 78); hangArt(k[(n + 1) % 3], w - 2, z, -Math.PI / 2, 180, k[(n + 1) % 3] === "الأهرامات" ? 64 : 78); }
+  hangArt("الأهرامات", w / 2, h - 2, Math.PI, 300, 92);
+  const wl = "#f3e3c3", teal = "#12807c", X = W.mid, parts = [cube(w, ROOF, 8, wl, w / 2, ROOF / 2, 36), cube(w, 34, 2, teal, w / 2, 17, 41), cube(w, 4, 3, "#ffd23a", w / 2, 36, 41), ...[-4, w + 4].flatMap(x => [cube(8, ROOF, h, wl, x, ROOF / 2, h / 2), cube(10, 34, h, teal, x, 17, h / 2), cube(10, 4, h, "#ffd23a", x, 36, h / 2)]), cube(w, ROOF, 8, wl, w / 2, ROOF / 2, h + 4), cube(w, 34, 10, teal, w / 2, 17, h + 4), cube(w, 4, 10, "#ffd23a", w / 2, 36, h + 4)];
   // الباب الإزاز والشباك
   parts.push(cube(112, 150, 4, "#8a5426", X + 330, 75, 40), cube(48, 136, 3, "#a9dcea", X + 304, 70, 42), cube(48, 136, 3, "#a9dcea", X + 356, 70, 42), cube(4, 26, 5, "#ffd23a", X + 326, 70, 45), cube(4, 26, 5, "#ffd23a", X + 334, 70, 45));
   for (const x of [X + 560, X + 720]) parts.push(cube(124, 84, 4, "#8a5426", x, 96, 40), cube(114, 74, 3, "#a9dcea", x, 96, 42), cube(3, 74, 4, "#8a5426", x, 96, 43));
@@ -167,13 +256,35 @@ function buildInside() {
   W.racks = [0, 1, 2].map(l => { const m = mesh([cube(S.x2 - 40, 4, 60, "#f08a1c", S.x2 / 2 + 2, 6 + l * 52, 91)]); inside.add(m); return m; });
   // طبلية الاستلام جنب الباب
   const P = W.pallet; for (let i = 0; i < 6; i++) parts.push(cube(216, 4, 13, "#d2a468", P.x, 9, 160 + i * 17)); for (const x of [-98, 0, 98]) parts.push(cube(12, 7, 100, "#a9753c", P.x + x, 3.5, 203));
+  // ركن جنب الباب: عربيات تسوّق، وترابيزة، وماكينات لبان، وزرع في الأركان
+  for (let i = 0; i < 4; i++) { const cx = X + 500 + i * 26, m = "#aeb9c0"; for (let k = 0; k < 7; k++) parts.push(cube(1.4, 30, 1.4, m, cx - 24 + k * 8, 52, 150), cube(1.4, 30, 1.4, m, cx - 24 + k * 8, 52, 206)); for (const y of [38, 52, 67]) parts.push(cube(50, 1.6, 1.6, m, cx, y, 150), cube(50, 1.6, 1.6, m, cx, y, 206), cube(1.6, 1.6, 57, m, cx - 25, y, 178), cube(1.6, 1.6, 57, m, cx + 25, y, 178)); parts.push(cube(50, 1.2, 56, m, cx, 37, 178), cube(54, 4, 4, "#d93a28", cx, 72, 212), cube(3, 30, 3, m, cx - 22, 20, 180), cube(3, 30, 3, m, cx + 22, 20, 180), ...[-22, 22].flatMap(q => [156, 202].map(z => cyl(5, 5, 3, "#2b343a", cx + q, 5, z, 0, 0, Math.PI / 2)))); }
+  for (const [i, col] of ["#d93a28", "#1e6fd9", "#f2c21a"].entries()) { const gx = X + 690 + i * 40; parts.push(cyl(13, 15, 34, col, gx, 17, 120), cyl(16, 16, 4, "#c3ccd2", gx, 36, 120), cube(9, 9, 2, "#c3ccd2", gx, 24, 134), ball(17, "#eaf6fb", gx, 54, 120), cyl(9, 12, 6, col, gx, 72, 120)); for (let k = 0; k < 22; k++) parts.push(ball(4, ["#ff5a8a", "#ffe23a", "#57c7f5", "#8fd35a", "#ff8a3a"][k % 5], gx + Math.cos(k * 2.4) * (15 - k % 3), 46 + k % 6 * 4, 120 + Math.sin(k * 2.4) * (15 - k % 3), undefined, 0, 6)); }
+  for (const [px, pz] of [[X + 440, 90], [X + 850, 110], [60, h - 50], [w - 60, h - 50], [w / 2, h - 40], [w - 50, 230]]) { parts.push(cyl(20, 15, 32, "#c8603a", px, 16, pz), cyl(21, 21, 5, "#a84a28", px, 32, pz)); for (let k = 0; k < 9; k++) parts.push(at(ball(9, k % 2 ? "#3d9a4b" : "#2a7536", 0, 0, 0, [.6, 3, .3]), px + Math.cos(k * .7) * 15, 58, pz + Math.sin(k * .7) * 15, Math.sin(k * .7) * .5, 0, -Math.cos(k * .7) * .5)); }
   // السقف والكشافات
-  const roof = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: "#e9e4da" })); roof.rotation.x = Math.PI / 2; roof.position.set(w / 2, ROOF, h / 2); inside.add(roof);
-  const tubes = [], frame = []; for (let z = 150; z < h; z += 240) for (let x = 210; x < w; x += 370) { tubes.push(cube(150, 3, 22, "#ffffff", x, ROOF - 5, z)); frame.push(cube(160, 4, 32, "#c3ccd2", x, ROOF - 2, z)); }
-  inside.add(new T.Mesh(join(tubes), new T.MeshBasicMaterial({ color: "#ffffff" }))); parts.push(...frame);
+  const rc = M.canvas(256, 256), rx = rc.getContext("2d"); for (let i = 0; i < 8; i++) { rx.fillStyle = ["#c58a52", "#bb8049", "#cd945c", "#b87c45"][i % 4]; rx.fillRect(0, i * 32, 256, 32); rx.fillStyle = "rgba(70,40,20,.5)"; rx.fillRect(0, i * 32, 256, 2); rx.fillRect(i * 90 % 256, i * 32, 2, 32); } const rt = M.texture(rc); rt.wrapS = rt.wrapT = T.RepeatWrapping; rt.repeat.set(w / 220, h / 220);
+  const roof = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: rt })); roof.rotation.x = Math.PI / 2; roof.position.set(w / 2, ROOF, h / 2); inside.add(roof);
+  const lamps = []; for (let z = 200; z < h; z += 275) parts.push(cube(w, 12, 12, "#6b4426", w / 2, ROOF - 6, z)); for (let z = 465; z < h; z += 275) for (let x = 240; x < w; x += 474) { parts.push(cyl(.8, .8, 20, "#2b343a", x, ROOF - 10, z), cyl(6, 24, 13, "#12807c", x, ROOF - 26, z)); lamps.push(cyl(20, 20, 2, "#fff3cf", x, ROOF - 32, z)); }
+  inside.add(new T.Mesh(join(lamps), new T.MeshBasicMaterial({ color: "#fff3cf" })));
+  // زينة ولمبات متعلقة بالعرض، ومراوح سقف
+  const warm = []; for (let z = 330, n = 0; z < h; z += 275, n++) for (let x = 60; x < w - 60; x += 24) { const a = (x - 60) % 384 / 384, y = 236 - Math.sin(a * Math.PI) * 20; parts.push(cube(24.5, .7, .7, "#5b3a22", x + 12, y, z)); if (x % 48 < 24) warm.push(ball(2.7, "#ffe2a0", x + 12, y - 4, z, undefined, 0, 6)); else parts.push(at(M.paint(new T.ConeGeometry(8, 15, 3), ["#d93a28", "#f2c21a", "#12807c", "#e0578c", "#1e6fd9"][(x / 48 + n | 0) % 5]), x + 12, y - 8, z, Math.PI, 0, 0, [1, 1, .1])); }
+  for (const x of [X - 70, X, X + 70]) { parts.push(cyl(.7, .7, 46, "#2b343a", x, 227, 226), cyl(4, 15, 12, "#d93a28", x, 200, 226)); warm.push(ball(6, "#ffe2a0", x, 194, 226)); }
+  inside.add(new T.Mesh(join(warm), new T.MeshBasicMaterial({ color: "#fff3cf", vertexColors: true })));
+  W.fans = []; for (const z of [405, 940, 1490, 2030]) for (const x of [w * .27, w * .73]) if (z < h) { const f = mesh([cyl(9, 9, 8, "#8a5426"), ...[0, 1, 2, 3].map(i => at(cube(62, 1.6, 13, "#b5773c", 38, 0, 0, .14), 0, 0, 0, 0, i * Math.PI / 2)), ball(6, "#fff6dc", 0, -6, 0)]); f.position.set(x, ROOF - 18, z); parts.push(cyl(1.4, 1.4, 16, "#8a5426", x, ROOF - 8, z)); inside.add(f); W.fans.push(f); }
   const room = mesh(parts); inside.add(room); W.room = room;
   const say = (m, x, y, z, rx = 0) => { m.position.set(x, y, z); m.rotation.x = rx; inside.add(m); return m; };
   say(board("المخزن", 150, 30, "#2f6fb0", "#fff", "#ffd23a"), S.x2 / 2, 150, 44); say(board("استلام البضاعة", 150, 26, "#f08a1c"), P.x, 158, 43); say(board("موقع الجملة", 58, 38, "#1e6fd9", "#fff", "#ffd23a"), D - 6, 80.3, 209.2, -.18);
+  // ورق متعلّق على الحيطة بكلام البقالين، وساعة شغالة
+  const hang = (text, bg, fg, x, y, z, ry = 0, ww = 96, hh = 54) => { const b = say(board(text, ww, hh, bg, fg, fg), x, y, z); b.rotation.y = ry; };
+  hang("الشكك ممنوع والزعل مرفوع", "#fff3df", "#8d1d10", X + 205, 132, 43, 0, 136, 30); hang("ابتسم إنت في الحارة", "#ffd23a", "#0c5553", X - 385, 152, 43, 0, 84, 44); hang("النهارده كاش وبكرة شكك", "#0c5553", "#ffd23a", X + 640, 168, 43, 0, 150, 40);
+  hang("نوّرت المحل", "#d93a28", "#fff3df", w - .8, 140, 300, -Math.PI / 2, 110, 60); hang("البضاعة المباعة بتزعل لو رجعت", "#fff3df", "#0c5553", w * .25, 130, h - .8, Math.PI, 190, 62); hang("خد راحتك، المحل محلك", "#ffd23a", "#8d1d10", w * .75, 130, h - .8, Math.PI, 190, 62);
+  say(mesh([cyl(21, 21, 4, "#8a5426", 0, 0, 0, Math.PI / 2, 0, 0, 24), cyl(18, 18, 5, "#fffaf0", 0, 0, 0, Math.PI / 2, 0, 0, 24), ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => cube(1.4, i % 3 ? 3 : 5, 1, "#33202a", Math.sin(i * Math.PI / 6) * 15, Math.cos(i * Math.PI / 6) * 15, 2.8, 0, 0, -i * Math.PI / 6))]), X - 175, 160, 43);
+  // لوحة الفصال على الكاونتر: وشّين، واحد للزبون وواحد ليك
+  say(mesh([cyl(7, 8, 2, "#5b3a22", 0, 0, 0), cyl(1.1, 1.1, 36, "#5b3a22", 0, 18, 0), cube(49, 25, 2, "#5b3a22", 0, 46, 0)]), X + 38, 51, 208);
+  for (const s of [1, -1]) say(board("الفصال ممنوع", 46, 22, "#d93a28", "#fff3df", "#ffd23a"), X + 38, 97, 208 + s * 1.4).rotation.y = s > 0 ? 0 : Math.PI;
+  W.hands = [[1.8, 9], [1.2, 14]].map(([a, b]) => { const m = say(mesh([cube(a, b, .8, "#33202a", 0, b / 2)]), X - 175, 160, 46.4); return m; });
+  // قطة المحل
+  W.cat = new T.Group(); const fur = "#e8a04a", dk = "#c97a2a"; W.cat.add(mesh([ball(6.4, fur, 0, 11, 0, [.85, .85, 1.7]), ball(5, fur, 0, 17.5, 11), ball(2.4, "#fff3df", 0, 16, 15), at(M.paint(new T.ConeGeometry(2, 4.5, 4), dk), -2.8, 22.5, 11), at(M.paint(new T.ConeGeometry(2, 4.5, 4), dk), 2.8, 22.5, 11), ball(.8, "#1c1c24", -2, 18.6, 15.2), ball(.8, "#1c1c24", 2, 18.6, 15.2), ball(.7, "#ff7d9c", 0, 16.9, 17.2), cube(9, 1, 2.6, dk, 0, 16.2, -3), cube(9, 1, 2.6, dk, 0, 16.4, 2), tubeTo([0, 13, -10], [0, 25, -16], 1.3, dk)]));
+  W.cat.legs = [[-3, 6], [3, 6], [-3, -6], [3, -6]].map(([x, z]) => { const l = mesh([cyl(1.5, 1.3, 8, fur, 0, -4, 0)]); l.position.set(x, 8.4, z); W.cat.add(l); return l; }); W.cat.add(blob(26, 40, .4)); W.cat.position.set(X - 420, 0, 330); W.cat.userData = { way: [], rest: 3 }; inside.add(W.cat);
   W.sign = say(board(state.name || "بقالة", 250, 44, "#8d1d10", "#ffd23a", "#ffd23a"), X, 138, 43);
   for (const x of [X, D, P.x]) { const b = blob(x === X ? 290 : 200, 110); b.position.set(x, .4, 226); inside.add(b); }
   units = W.units.map(s => { const g = new T.Group(); g.position.set(wx(s, 0), 0, wz(s, 0)); if (s.flip) g.rotation.y = Math.PI; g.visible = false; const b = blob(330, 190, .42); b.position.set(132, .35, 62); g.add(b); inside.add(g); const u = { s, g, built: false }; unitOf[s.name] = u;
@@ -187,8 +298,31 @@ function buildInside() {
   hot(D, 55, 214, 120, 110, 60, { pc: true }); hot(S.x2 / 2, 75, 110, S.x2, 150, 90, { store: true });
   buildScale();
   keeper = P_.make(P_.KEEPER); keeper.userData.rate = 13.5; keeper.visible = false; keeper.userData.then = armsOnly; inside.add(keeper, cam);
+  const ap = [[0, 13], [13, -1], [13, -10], [0, 3], [-13, -10], [-13, -1]], arrow = new T.BufferGeometry(); arrow.setAttribute("position", new T.BufferAttribute(new Float32Array([0, 1, 3, 1, 2, 3, 0, 3, 5, 3, 4, 5].flatMap(k => [ap[k][0], 0, ap[k][1]])), 3));
+  trail = new T.InstancedMesh(arrow, new T.MeshBasicMaterial({ color: "#e0301e", side: T.DoubleSide, toneMapped: false }), 90); trail.count = 0; trail.frustumCulled = false; inside.add(trail);
   for (let i = 0; i < 4; i++) { const a = mesh([at(M.paint(new T.ConeGeometry(15, 24, 4), "#ffd23a"), 0, 0, 0, Math.PI), cube(9, 16, 9, "#ffd23a", 0, 18)]); a.visible = false; inside.add(a); arrows.push(a); }
 }
+// الحياة جوه المحل: مراوح وساعة، وقطة بتتمشى، وزباين بيتفرجوا على الرفوف
+const shoppers = []; let crowd = [];
+function stroll(o, dt, speed, stops) {  // بيمشي في الممرات من مكان لمكان، ويقف شوية في كل واحد
+  const u = o.userData; if (u.rest > 0) { u.rest -= dt; if (u.rest <= 0) { const s = stops[Math.floor(Math.random() * stops.length)]; u.way = W.path({ x: o.position.x, y: o.position.z }, s); u.face = s.face; } return false; }
+  const g = u.way[0]; if (!g) { u.rest = 3 + Math.random() * 6; return false; }
+  const x = g.x - o.position.x, z = g.y - o.position.z, d = Math.hypot(x, z), k = speed * dt; if (d <= k) { o.position.x = g.x; o.position.z = g.y; u.way.shift(); } else { o.position.x += x / d * k; o.position.z += z / d * k; }
+  if (d > 1) { const a = Math.atan2(x, z) - o.rotation.y; o.rotation.y += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, dt * 7); } return true;
+}
+function alive(dt, me) {
+  for (const f of W.fans) f.rotation.y += dt * 4.2;
+  const n = new Date(); W.hands[0].rotation.z = -(n.getHours() % 12 + n.getMinutes() / 60) * Math.PI / 6; W.hands[1].rotation.z = -n.getMinutes() * Math.PI / 30;
+  const c = W.cat, on = stroll(c, dt, 62, W.stops); c.legs.forEach((l, i) => { l.rotation.x = on ? Math.sin(clock * 11 + (i === 0 || i === 3 ? 0 : Math.PI)) * .6 : 0; });
+  while (shoppers.length < crowd.length) { const s = W.stops[Math.floor(Math.random() * W.stops.length)], p = P_.make(crowd[shoppers.length]); p.position.set(s.x, 0, s.y); p.rotation.y = s.face; p.userData.way = []; p.userData.rest = 2 + Math.random() * 4; p.userData.face = s.face; p.add(blob(50, 40, .5)); inside.add(p); shoppers.push(p); }
+  for (const p of shoppers) {
+    const d = Math.hypot(p.position.x - me.x, p.position.z - me.y), wait = d < 120 && !!p.userData.way.length; let go = false;
+    if (!wait) go = stroll(p, dt, 88, W.stops);
+    if (!go && !wait && p.userData.face !== undefined) { const a = p.userData.face - p.rotation.y; p.rotation.y += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, dt * 5); }
+    const ax = p.position.x - me.x, az = p.position.z - me.y; p.visible = d > 62 && (ax * Math.sin(me.yaw) + az * Math.cos(me.yaw)) > d * .3 && !hidden(p.position.x, p.position.z, me); if (p.visible) P_.animate(p, clock, go);
+  }
+}
+const hidden = (x, z, me) => { for (let i = 1; i < 12; i++) { const a = me.x + (x - me.x) * i / 12, b = me.y + (z - me.y) * i / 12; if (W.units.some(s => tall(s) && a > s.x + 20 && a < s.x + 244 && b > s.y + 15 && b < s.y + 95)) return true; } return false; };
 const DECOR3D = {
   "لمبات": () => [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => [ball(4.4, ["#ffe23a", "#ff6a55", "#57c7f5", "#8fd35a"][i % 4], -120 + i * 30, 158 - Math.sin(i / 8 * Math.PI) * 14, 60), i < 8 ? tubeTo([-120 + i * 30, 162 - Math.sin(i / 8 * Math.PI) * 14, 60], [-90 + i * 30, 162 - Math.sin((i + 1) / 8 * Math.PI) * 14, 60], .5, "#33202a") : []]),
   "زرعة": () => [cyl(13, 9, 20, "#c8603a", -128, 10, 74), cyl(14, 14, 4, "#a84a28", -128, 20, 74), ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => at(ball(6, i % 2 ? "#3d9a4b" : "#2a7536", 0, 0, 0, [.7, 2.8, .4]), -128 + Math.cos(i * .8) * 9, 40, 74 + Math.sin(i * .8) * 9, Math.sin(i * .8) * .5, 0, -Math.cos(i * .8) * .5))],
@@ -327,6 +461,11 @@ Shop3D = {
   sync(shelf) { state.shelf = shelf; for (const u of units) if (u.built) { u.s.items.forEach((p, i) => { stockSlot(u, p, i); refill(p); }); drawTags(u); } },
   setName(n) { if (n === state.name) return; state.name = n; if (W.sign) { const s = board(n, 250, 44, "#8d1d10", "#ffd23a", "#ffd23a"); s.position.copy(W.sign.position); W.sign.removeFromParent(); inside.add(s); W.sign = s; } },
   marks(next, got) { const old = [...state.next, ...state.got]; state.next = next; state.got = got; for (const u of units) if (u.built && u.s.items.some(p => old.includes(p) || next.includes(p) || got.includes(p))) drawTags(u); },
+  crowd(list) { crowd = list; while (shoppers.length) { const p = shoppers.pop(); p.removeFromParent(); P_.dispose(p); } },
+  trail(pts) {                         // خط أسهم على الأرض لحد المطلوب
+    trailPts.length = 0; let carry = 46;
+    for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], d = Math.hypot(b.x - a.x, b.y - a.y); while (carry <= d && trailPts.length < 90) { trailPts.push([a.x + (b.x - a.x) * carry / d, a.y + (b.y - a.y) * carry / d, Math.atan2(b.x - a.x, b.y - a.y)]); carry += 30; } carry -= d; }
+  },
   point(list) { arrows.forEach((a, i) => { a.visible = !!list[i]; if (list[i]) a.userData.at = list[i]; }); },
   setBoxes(a, b) { W.racks.forEach((m, i) => { m.visible = i < W.levels(); }); return setBoxes(a, b); }, carry, openCarry, flyTo, hands,
   took(p) { refill(p); flyTo(p, slotPos(p), hands()); const u = unitOf[W.home[p].name]; if (u.built) drawTags(u); },
@@ -355,10 +494,11 @@ Shop3D = {
       else if (g.userData.leave) { g.removeFromParent(); P_.dispose(g); leaving.splice(leaving.indexOf(g), 1); continue; } else g.rotation.y *= Math.max(0, 1 - dt * 10);
       P_.animate(g, clock, walk); const mv = g.userData.move; if (mv && !walk) { mv.t += dt; if (mv.kind === "hop") { g.position.y = Math.abs(Math.sin(mv.t * 9)) * 7 * Math.max(0, 1 - mv.t); } else g.position.x = W.mid + Math.sin(mv.t * 40) * 5 * Math.max(0, 1 - mv.t * 1.6); if (mv.t > 1) g.userData.move = null; }
     }
-    scaleFrame(dt);
+    scaleFrame(dt); alive(dt, me);
     for (const f of [...flying]) { f.t += dt / .36; const t = Math.min(1, f.t); f.m.position.lerpVectors(f.from, f.to, t); f.m.position.y += Math.sin(t * Math.PI) * 34; f.m.rotation.y = t * 3; if (t === 1) { f.m.removeFromParent(); flying.splice(flying.indexOf(f), 1); f.done?.(); } }
     if (carryBox?.userData.open) { const t = Math.min(1, (clock - carryBox.userData.open) / .4), l = carryBox.userData.lid; l.position.y = t * 40; l.rotation.z = t * 1.4; l.scale.setScalar(Math.max(.01, 1 - t)); l.visible = t < 1; }
     arrows.forEach((a, i) => { if (a.visible) { a.position.set(a.userData.at.x, (a.userData.at.h || 172) + Math.sin(clock * 6 + i) * 8, a.userData.at.y); a.rotation.y = clock * 2; } });
+    if (trail) { trail.count = trailPts.length; trailPts.forEach(([x, z, r], i) => { const k = (clock * 1.6 - i * .16) % 1, s = 1 + .35 * Math.max(0, 1 - Math.abs((k < 0 ? k + 1 : k) - .5) * 5); trailM.makeRotationY(r).scale(trailS.setScalar(s)).setPosition(x, 1.2, z); trail.setMatrixAt(i, trailM); }); trail.instanceMatrix.needsUpdate = true; }
     if (look-- <= 0) { look = 5; for (const u of units) u.seen = sees(u, cam.position.x, cam.position.z); }
     let budget = 1; for (const u of units) {
       const x = u.s.x + 132 - me.x, z = u.s.y + 55 - me.y, d = Math.hypot(x, z); u.g.visible = d < 330 || x * fx + z * fz > d * .1; if (u.g.visible && u.seen && !u.built && budget-- > 0) buildUnit(u);
