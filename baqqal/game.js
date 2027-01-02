@@ -1,7 +1,7 @@
 "use strict";
 /* منطق اللعبة. الكلام والأسعار والأيام في content.js. */
 {
-const BAG_MAX = 4, TIP_AFTER = 0.5;     // بقشيش لو لسه نص الصبر أو أكتر
+const BAG_MAX = 4;
 const KEY = "baqqal-v1";
 const $ = id => document.getElementById(id);
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -28,19 +28,20 @@ for (const p in PRODUCTS) if (Object.values(SECTIONS).flat().filter(x => x === p
 /* ---------- الحفظ ---------- */
 // shelf = {صنف: عدده على الرف} للي عندك بس. boxes عند الباب، store في المخزن، hand الكرتونة اللي في إيدك: [صنف، عدد]
 const startShelf = () => Object.fromEntries(START_STOCK.map((p, i) => [p, 3 + i % 3]));
-const fresh = () => ({ name: "", shop: "", awning: Object.keys(AWNINGS)[0], decor: [], up: {}, money: START_MONEY, debt: 0, happy: 0, best: {}, stars: {}, seen: [], told: [], toured: false, guided: false, calm: false, muted: false, novoice: false, run: null, shelf: startShelf(), boxes: FIRST_BOXES.map(n => [n, BOX_COUNT]), store: [], hand: null });
+const fresh = () => ({ name: "", shop: "", awning: Object.keys(AWNINGS)[0], decor: [], up: {}, money: START_MONEY, debt: 0, happy: 0, best: {}, stars: {}, seen: [], told: [], toured: false, guided: false, muted: false, novoice: false, run: null, shelf: startShelf(), boxes: FIRST_BOXES.map(n => [n, BOX_COUNT]), store: [], hand: null });
 const save = fresh();
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY)) || {}); } catch {}
+for (let n = save.up?.["كراسي ومروحة"] || 0; n > 0; n--) { save.money += [300, 800, 1800][n - 1]; if (n === 1) delete save.up["كراسي ومروحة"]; }   // الصبر اتشال، فتمن تطويره يرجع
 if (save.up?.["قلب زيادة"]) { save.money += 1200; delete save.up["قلب زيادة"]; }   // القلوب اتشالت، فتمن تطويرها يرجع
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} };
 const fill = t => t.replaceAll("{اسم}", save.name).replaceAll("{المحل}", save.shop);
 
 /* ---------- الأيام والتطويرات والمستوى ---------- */
 const WEEK = Object.keys(DAYS).length;
-// بعد أول أسبوع الأيام بتكمّل لوحدها: كل أنواع الطلبات، وكل أسبوع أصعب شوية
+// بعد أول أسبوع الأيام بتكمّل لوحدها: كل أنواع الطلبات
 const dayConf = d => DAYS[d] || {
   customers: 10, types: ["مباشر", "تلميح", "طلبين", "تلاتة", "تغيير رأي"],
-  slow: Math.max(0.8, 1.25 - 0.06 * (weekOf(d) - 1)), title: ["كوكتيل", "زحمة السوق", "يوم القبض", "قبل العيد", "يوم الجمعة", "عزومات", "آخر الأسبوع"][(d - 1) % WEEK],
+  title: ["كوكتيل", "زحمة السوق", "يوم القبض", "قبل العيد", "يوم الجمعة", "عزومات", "آخر الأسبوع"][(d - 1) % WEEK],
   tip: "كل أنواع الطلبات مع بعض.",
 };
 const weekOf = d => Math.ceil(d / WEEK);
@@ -144,7 +145,6 @@ function pathTo(x, y, from = me) {
   const way = []; for (let n = goal; n?.from; n = n.from) way.unshift(n); return way;
 }
 
-const walkSecs = list => { let at = SPOT.counter, d = 0; for (const s of [...list.map(p => places[p]), SPOT.counter]) { d += Math.abs(s.x - at.x) + Math.abs(s.y - at.y); at = s; } return d / BASE_SPEED; };
 function go(spot, fn, aim) { goal = fn || null; me.aim = aim || null; me.free = false; walkTo(spot.x, spot.y); }
 const slotAim = p => { const v = Shop3D.slotPos(p); return { x: v.x, h: v.y * .62 + (v.y > 70 || v.y < 50 ? 36 : 22), y: v.z }; };
 const guestAim = low => ({ x: MID, h: Shop3D.guestHead() * (low ? 1.14 : 1.02), y: 180 });
@@ -258,7 +258,7 @@ function stackAll() {                // رصّ سريع: الرف الأول، �
 
 /* ---------- حالة اليوم ---------- */
 // run بيتحفظ بين كل زبون والتاني. phase: "shop" بيجمع الطلب، "till" بيحاسب.
-let run = null, order = null, inBag = [], left = 0, total = 0, live = false, talking = false, paused = false, phase = "shop", timers = [], touring = null;
+let run = null, order = null, inBag = [], live = false, talking = false, paused = false, phase = "shop", timers = [], touring = null;
 const after = (ms, fn) => timers.push({ ms, fn });
 const DRAWER = { 200: 0, 100: 1, 50: 2, 20: 4, 10: 4, 5: 4, 1: 8 };
 
@@ -298,12 +298,11 @@ function nextCustomer() {
   order = orderOf(run.queue[run.i]); phase = "shop"; paying(false);
   const c = CUSTOMERS[order.who], n = order.want.length;
   inBag = []; jobs = []; hintSection();
-  total = left = (c.patience * dayConf(run.day).slow + walkSecs(order.want) * 1.5 + 3 * n) * (save.calm ? 1.6 : 1) * (1 + .1 * up("كراسي ومروحة"));
-  Shop3D.guest(order.who); if (near(SPOT.counter)) lookAt({ x: MID, h: 86, y: 180 }); mood = null; $("face").innerHTML = who3d(order.who) + ["worry", "mad", "happy"].map(m => who3d(order.who, m)).join("");
+  Shop3D.guest(order.who); if (near(SPOT.counter)) lookAt({ x: MID, h: 86, y: 180 }); $("face").innerHTML = who3d(order.who) + ["worry", "mad", "happy"].map(m => who3d(order.who, m)).join("");
   need = orderNeed(order); weighed = {}; scale = null; joke = null; $("game").classList.remove("joking");
-  const kilos = Object.keys(need).length ? " " + orderKilos(order) : ""; total = left = total + 11 * Object.keys(need).length;
+  const kilos = Object.keys(need).length ? " " + orderKilos(order) : ""; 
   const nx = orderOf(run.queue[run.i + 1]); if (nx) after(1500, () => PEOPLE.load(nx.who));
-  $("bubble").className = "hide"; $("answer").replaceChildren(); marks(); drawBag(); drawPatience(); drawTop();
+  $("bubble").className = "hide"; $("answer").replaceChildren(); marks(); drawBag(); setFace("ok"); Shop3D.guestMood("ok"); drawTop();
   const parts = order.text.split("|"), [clip1, clip2, clip3] = VOICE[order.text] || [];
   talking = parts.length > 1;
   after(1500, () => {
@@ -356,7 +355,7 @@ const checkout = () => haggler() === order.who ? startHaggle() : jokeTime() ? st
 const bill = () => CUSTOMERS[order.who].credit ? finish("right") : openTill();
 
 /* ---------- القفشات قبل الحساب ---------- */
-// الصبر واقف طول القفشة. اللي ماتقالش قبل كده بيطلع الأول، ولو ماردّيتش بتعدّي لوحدها
+// اللي ماتقالش قبل كده بيطلع الأول
 let joke = null;
 const gagsOf = who => [...(JOKES[who] || []), ...(HAGGLE[who] || [])], spoken = j => [j[0], ...j[1], ...j[2]].every(t => VOICE[t]);
 const haggler = (day = run.day) => { const w = Object.keys(HAGGLE).filter(w => HAGGLE[w].every(spoken)); return w.length && day - (save.haggle?.day ?? -9) >= 3 ? w[(save.haggle?.n || 0) % w.length] : ""; };   // اللي بتفاصل: مرة كل 3 أيام، وبالدور
@@ -379,7 +378,6 @@ function openJoke(rounds) {
 function askJoke() {
   const j = joke.j = joke.rounds.shift(); joke.done = false; sayJoke(j[0]);
   $("tourbar").innerHTML = shuffle([1, 2]).map((k, i) => `<button class="plain" data-joke="${k}">${esc(fill(j[k][0]))}<kbd>${i + 1}</kbd></button>`).join("");
-  after(14000, () => { if (joke?.j === j && !joke.done) endJoke(); });
 }
 const sayJoke = text => say(text, VOICE[text]?.[0], true);
 function answerJoke(k) {             // ردّك بيتقال بصوتك الأول، وبعده ردّ الزبون
@@ -400,7 +398,7 @@ const priceOf = p => weighed[p] ? Math.max(1, Math.round(PRODUCTS[p].price * wei
 const nameFor = p => localName(order, p);
 const sayKilos = (clip, t, id) => { if (t && clips[clip]?.duration && !save.muted && !save.novoice) after(clipMs(clip) + 60, () => { if (phase === "shop") speak(id, t); }); };
 function weighNext(list) {
-  const p = list[0]; phase = "weigh"; scale = { p, list, on: [], g: GRAMS[p], target: need[p] }; left = Math.min(total, left + 8);
+  const p = list[0]; phase = "weigh"; scale = { p, list, on: [], g: GRAMS[p], target: need[p] };
   $("game").classList.add("weighing"); go(SPOT.scale, null, AIM.scale); Shop3D.weigh(p, PRODUCTS[p].price); sound.thud();
   say(`${nameFor(p)}: ${kilo(need[p])}.`); drawScale(); drawBag();
 }
@@ -415,7 +413,7 @@ function weighOn() {
 function weighOff() { if (!scale?.on.length || paused) return; scale.on.pop(); Shop3D.weighOff(); sound.pick(); drawScale(); }
 function weighDone() {
   if (!scale?.on.length || paused) return; const w = sum(scale.on), off = w - scale.target, ok = Math.max(scale.g * .6, scale.target * .05);
-  if (Math.abs(off) > ok) { left -= 2; sound.wrong(); Shop3D.guestMood(mood || "ok", "shake"); return say(off < 0 ? pick(["لسه ناقص، زوّد شوية.", "الميزان بيقول ناقص يا {اسم}!"]) : pick(["ده كتير! شيل شوية.", `أنا قلت ${kilo(scale.target)} بس!`])); }
+  if (Math.abs(off) > ok) { sound.wrong(); Shop3D.guestMood("ok", "shake"); return say(off < 0 ? pick(["لسه ناقص، زوّد شوية.", "الميزان بيقول ناقص يا {اسم}!"]) : pick(["ده كتير! شيل شوية.", `أنا قلت ${kilo(scale.target)} بس!`])); }
   weighed[scale.p] = w; sound.cash(); pop(Math.abs(off) <= scale.target * .02 ? "وزن مظبوط" : `${w} جرام`, `${priceOf(scale.p)} جنيه`);
   const rest = scale.list.slice(1); scale = null; $("tourbar").replaceChildren(); phase = "wait";
   after(900, () => { if (rest.length) return weighNext(rest); weighEnd(); go(SPOT.counter, null, guestAim(true)); checkout(); });
@@ -445,7 +443,7 @@ function payment(cost) {
 }
 function openTill() {
   const cost = sum(order.want.map(priceOf)), paid = payment(cost);
-  phase = "till"; route = []; lookAt(guestAim(true)); hush(); hintSection(); sound.cash(); left = Math.min(total, left + 14);
+  phase = "till"; route = []; lookAt(guestAim(true)); hush(); hintSection(); sound.cash();
   till = { cost, paid, need: cashOf(paid) - cost, given: [], gum: 0, extra: 0, slips: 0 };
   sound.pick(); say(till.need ? pick(["اتفضل الفلوس.", "خد الفلوس أهي.", "الحساب كام؟ اتفضل."]) : "معايا الفلوس مظبوطة."); drawTill(); drawBag();
 }
@@ -463,7 +461,7 @@ function drawTill() {
 }
 function noChange() {
   const t = till, box = run.drawer;
-  if (makeChange(t.need, box)) { left -= 2; say(pick(["ما الفكة قدامك في الدرج!", "بصّ كويس، الفكة موجودة."])); return; }
+  if (makeChange(t.need, box)) { say(pick(["ما الفكة قدامك في الدرج!", "بصّ كويس، الفكة موجودة."])); return; }
   let best = t.need; while (!makeChange(best, box)) best--;
   const rest = t.need - best; t.given = [];
   if (rest > 9) { t.paid = split(t.cost); t.need = 0; say("مفيش مشكلة، معايا فلوس مظبوطة."); }
@@ -473,7 +471,7 @@ function noChange() {
 }
 function closeTill() {
   const t = till, g = cashOf(t.given), gums = t.given.filter(x => x === "gum").length;
-  if (g < t.need) { left -= 3; t.slips++; $("till").classList.remove("shake"); void $("till").offsetWidth; $("till").classList.add("shake"); return say(pick([`الباقي ناقص!`, "عدّ تاني، لسه ليّا باقي."])); }
+  if (g < t.need) { t.slips++; $("till").classList.remove("shake"); void $("till").offsetWidth; $("till").classList.add("shake"); return say(pick([`الباقي ناقص!`, "عدّ تاني، لسه ليّا باقي."])); }
   const over = g - t.need;
   if (over && Math.random() < .4) { t.given = []; drawTill(); return say(`إنت مديني ${over} زيادة يا {اسم}! عدّ تاني.`); }
   for (const c of t.paid) run.drawer[c]++;
@@ -488,13 +486,13 @@ const money = c => c === "gum" ? `<svg viewBox="0 0 60 34"><g transform="rotate(
   : `<svg viewBox="0 0 60 34"><path d="M1 2h58v30H1z" fill="${NOTE[c]}"/><path d="M4 5h52v24H4z" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.5"/><circle cx="13" cy="17" r="6" fill="#fff" opacity=".35"/><text x="36" y="24" text-anchor="middle" font-size="20" font-family="Lalezar" fill="#fff">${c}</text></svg>`;
 
 /* ---------- نهاية كل زبون ---------- */
-function finish(result, pay) {      // right | wrong | late
+function finish(result, pay) {      // right | wrong
   live = talking = false; timers = []; jobs = []; hush(); hintSection(); marks(); if (scale || phase === "wait") go(SPOT.counter, null, guestAim()); weighEnd(); phase = "done"; if (near(SPOT.counter)) lookAt(guestAim()); paying(false); $("map").hidden = true;
   const c = CUSTOMERS[order.who], lines = c[result] || REPLIES[c.dialect][result], price = sum(order.want.map(priceOf));
   let wait = 1700, line = pick(lines);
   if (result === "right") {
-    const ratio = left / total, kid = c.kid || order.who === "العيل";
-    let tip = ratio >= TIP_AFTER ? Math.ceil(c.tip * ratio * (1 + .3 * up("خدمة بابتسامة"))) : 0;
+    const kid = c.kid || order.who === "العيل";
+    let tip = Math.ceil(c.tip * .75 * (1 + .3 * up("خدمة بابتسامة")));
     if (pay?.gums) { tip = kid ? tip + 1 : 0; line = kid ? "لبااان! أحسن محل!" : pick(["لبان تاني؟ ماشي يا {اسم}.", "بقى عندي في البيت كشك لبان!"]); }
     if (pay?.over || pay?.slips) tip = 0;
     tip += (pay?.extra || 0) + (joke?.tip || 0);
@@ -504,7 +502,7 @@ function finish(result, pay) {      // right | wrong | late
     setFace("happy"); Shop3D.guestMood("happy", "hop");
   } else {
     wait = 2900;
-    sound.wrong(); pop(result === "late" ? "صبره خلص" : "غلط", "مشي من غير ما يدفع", true);
+    sound.wrong(); pop("غلط", "مشي من غير ما يدفع", true);
     setFace("mad"); Shop3D.guestMood("mad", "shake");
     $("answer").innerHTML = "<span>الطلب كان:</span>" + order.want.map(w => pic(w) + `<b>${esc(w)}</b>`).join("");
   }
@@ -537,14 +535,7 @@ function drawBag() {
   $("give").disabled = !live || phase !== "shop" || talking || !(inBag.length || jobs.length);
   $("give").textContent = talking && live ? "استنى…" : "اتفضل";
 }
-let mood = null;
 const setFace = m => [...$("face").children].forEach((e, i) => { e.hidden = ["ok", "worry", "mad", "happy"][i] !== m; });
-function drawPatience() {
-  const r = Math.max(0, left / total); $("bar").style.transform = `scaleX(${r})`;
-  const m = r > .5 ? "" : r > .22 ? "worry" : "mad";
-  if (m === mood) return; mood = m;
-  $("patience").className = m; setFace(m || "ok"); Shop3D.guestMood(m || "ok");
-}
 function pop(big, small, bad) {
   const p = $("pop"); p.className = ""; p.textContent = big;
   if (small) { const s = document.createElement("small"); s.textContent = small; p.append(s); }
@@ -584,7 +575,6 @@ function frame(now) {
     for (const t of timers) t.ms -= dt;
     const due = timers.filter(t => t.ms <= 0); timers = timers.filter(t => t.ms > 0); due.forEach(t => t.fn());
     moveKeeper(Math.min(dt, 50) / 1000);
-    if (live) { left -= dt / 1000; drawPatience(); if (left <= 0) finish("late"); }
   }
   drawHere(); drawTrail(dt);
   if (!paused) Shop3D.frame(Math.min(dt, 50) / 1000, me);
@@ -594,7 +584,7 @@ requestAnimationFrame(frame);
 
 /* ---------- جولة التعريف بالمكان ---------- */
 const tourSteps = () => { const side = (r, k) => { const s = units.filter(x => x.row === r)[k]; return { x: s.x + 132, h: 112, y: s.y + 55 }; }, rows = Object.values(ZONES).map(z => units.find(u => u.name in z.sections).row); return [
-  { at: SPOT.counter, aim: AIM.sign, text: TOUR.hello }, { text: TOUR.game }, { text: TOUR.patience },
+  { at: SPOT.counter, aim: AIM.sign, text: TOUR.hello }, { text: TOUR.game }, { text: TOUR.wrong },
   { at: SPOT.counter, aim: { x: MID, h: 78, y: 170 }, text: TOUR.counter }, { at: SPOT.counter, aim: { x: MID, h: 232, y: 560 }, text: TOUR.zones },
   ...Object.values(ZONES).map((z, i) => { const r = rows[i]; return { at: r ? { x: MID, y: LANES.y[1 + Math.ceil(r / 2)] } : SPOT.counter, aim: side(r, r % 2 ? 4 : 0), to: side(r, r % 2 ? 0 : 4), zone: i, text: z.say }; }),
   { at: SPOT.pc, aim: AIM.pc, text: TOUR.pc }, { at: SPOT.store, aim: AIM.store, text: TOUR.store },
@@ -706,7 +696,6 @@ const screens = {
     show("settings", `${top_("الإعدادات")}<div class="box">${sw("muted", !save.muted, "الصوت", "كل أصوات اللعبة")}
       ${sw("novoice", !save.novoice, "كلام الزباين", "الزبون بيقول طلبه بصوته")}
       ${sw("flip", save.flip, "اعكس اتجاه النظر", "لو عايز السحب يبقى بالعكس")}
-      ${sw("calm", save.calm, "زباين هادية", "وقت أطول مع كل زبون")}
       <button class="row" data-go="rename"><span><strong>اسمك واسم البقالة</strong><small>${esc(save.name)}، ${esc(save.shop)}</small></span></button>
       <button class="row" data-go="tour"><span><strong>جولة في السوبر ماركت</strong><small>أماكن الأقسام كلها</small></span></button>
       <button class="row" data-go="help"><span><strong>إزاي تلعب</strong><small>القواعد وزراير الكمبيوتر</small></span></button>
@@ -736,8 +725,8 @@ const icon = {
 const warnings = () => problems.length ? `<div class="warn">في غلط في content.js، والطلبات دي اتشالت: ${esc(problems.join(" / "))}</div>` : "";
 const pcKeys = () => `<div class="keys">${[["W A S D", "امشي"], ["← →", "لفّ"], ["ماوس", "اسحب وبصّ"], ["F", "هات اللي قدامك"], ["مسافة", "اتفضل أو كمّل"], ["R", "بصّ وراك"], ["M", "الخريطة"], ["P", "وقّف"], ["1 - 8", "فلوس الباقي"], ["0", "رجّع آخر حتة"], ["N", "مافيش فكة"], ["↑ ↓", "حطّ وشيل من الميزان"], ["Enter", "خد الباقي"]].map(([k, t]) => `<span><kbd>${k}</kbd>${t}</span>`).join("")}</div>`;
 const rules = () => `<ul class="how"><li>${pic("شاي")}<span>اسحب عشان تبصّ، والعصاية للمشي. المس أي حاجة على الرف تروح تجيبها، والمسها في الكيس ترجع.</span></li>
-  <li><b class="num">!</b><span>طلب غلط أو صبر خلص: الزبون بيمشي من غير ما يدفع.</span></li>
-  <li>${pic("شوكولاتة")}<span>لما تخلص دوس "اتفضل" وحاسب الزبون. السرعة ليها بقشيش.</span></li>
+  <li><b class="num">!</b><span>طلب غلط: الزبون بيمشي من غير ما يدفع.</span></li>
+  <li>${pic("شوكولاتة")}<span>لما تخلص دوس "اتفضل" وحاسب الزبون. مفيش وقت، خد راحتك.</span></li>
   <li>${Shop3D.img("s:scale")}<span>الخضار والفاكهة بالكيلو: سلّم الكيس، وبعدين حطّ على الميزان لحد ما يوصل الوزن المطلوب.</span></li>
   <li><i class="coinpic">${money("gum")}</i><span>إديله الباقي من الدرج. لو الفكة خلصت قول "مافيش فكة"، وكمّل الباقي لبان.</span></li>
   <li>${Shop3D.img("d:قطة")}<span>الفلوس بتطوّر بيها المحل وتزوّقه. واللي على النوتة بيتسدد اليوم اللي بعده.</span></li></ul>`;
@@ -767,7 +756,7 @@ function endScreen() {
 function pause() {
   if (!run || paused || phase === "done" && run.i >= run.queue.length) return;
   paused = true; hush();
-  show("pause", `<div class="box mid"><h1>المحل واقف</h1><p class="lead">الزبون مستني، والصبر مش بينزل.</p>
+  show("pause", `<div class="box mid"><h1>المحل واقف</h1><p class="lead">الزبون مستنيك، خد راحتك.</p>
     <button class="big" data-go="unpause">كمّل</button><button class="plain" data-go="mute">${save.muted ? "شغّل الصوت" : "اقفل الصوت"}</button>
     <button class="plain" data-go="home">اخرج للمحل</button></div>`);
 }

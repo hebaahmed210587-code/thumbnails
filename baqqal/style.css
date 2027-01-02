@@ -37,12 +37,6 @@ header{display:flex;align-items:center;gap:12px;background:var(--deep);color:#ff
 #pop.go{animation:pop 1.5s}
 #pop.bad{background:var(--red);color:#fff}
 
-#patience{display:flex;align-items:center;gap:10px;background:var(--wood);color:#fff;padding:5px 14px;font-size:14px;line-height:1.3}
-#patience div{flex:1;height:14px;background:#5b3413;border-radius:7px;overflow:hidden}
-#patience i{display:block;height:100%;width:100%;background:#57c75e;border-radius:7px;transform-origin:right}
-#patience.worry i{background:var(--sun)}
-#patience.mad i{background:#ff5a4a}
-
 footer{display:flex;align-items:stretch;gap:10px;background:#8a5020;padding:8px 10px calc(8px + var(--sb))}
 #bag{flex:1;position:relative;height:78px}
 #bag>svg{position:absolute;inset:0;width:100%;height:100%}
@@ -162,7 +156,7 @@ input:focus-visible{outline:4px solid var(--sun)}
 #till .plain{background:var(--teal)}
 #tourbar{display:none;gap:10px;padding:10px 14px calc(14px + var(--sb));background:var(--deep)}
 #tourbar .plain{background:var(--teal)}
-.tour header,.tour #patience,.tour footer,.tour #mapbtn{display:none!important}
+.tour header,.tour footer,.tour #mapbtn{display:none!important}
 #game.tour{grid-template-rows:auto minmax(0,1fr) auto}
 .tour #tourbar{display:flex}
 .home nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
@@ -184,7 +178,7 @@ input:focus-visible{outline:4px solid var(--sun)}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block}
 .t3{object-fit:contain;pointer-events:none}
 .t3:not([src]){opacity:0}
-.tidy header,.tidy #patience,.tidy footer{display:none!important}
+.tidy header,.tidy footer{display:none!important}
 #game.tidy{grid-template-rows:auto minmax(0,1fr) auto}
 .tidy #tourbar{display:flex}
 #tourbar button{flex:1;padding-inline:8px}
@@ -254,10 +248,7 @@ body:not(.touch) #stick{display:none}
   #face{width:58px;height:64px;align-self:center;border-radius:10px}
   #say{font-size:17px;line-height:1.3}
   #answer .t3{width:30px}
-  #patience{grid-area:2/2;z-index:3;border-radius:0 0 12px 12px;margin:-6px 10px 0;padding:8px 12px 3px;font-size:13px;line-height:1.2}
   #order{position:relative}
-  #patience{z-index:2}
-  #patience div{height:10px}
   footer{grid-area:4/2;z-index:3;background:none;padding:0 0 calc(6px + var(--sb));justify-self:center;width:min(100%,400px)}
   #bag{height:64px}
   #items{inset:6px 6px 0}
@@ -285,9 +276,8 @@ body:not(.touch) #stick{display:none}
   .weighing #tourbar{display:flex;width:min(100%,430px)}
   .weighing footer,.weighing #mapbtn,.weighing #turn180,.weighing #stick,.weighing #aim{display:none}
   .paying #order{grid-area:1/1/2/-1;margin:calc(58px + var(--st)) calc(10px + var(--sr)) 0 calc(56% + 16px)}
-  .paying #patience{grid-area:2/1/3/-1;margin:-6px calc(20px + var(--sr)) 0 calc(56% + 26px)}
   .paying footer,.paying #cash,.paying #count,.paying #mapbtn,.paying #turn180,.paying #stick{display:none}
-  @container stage (min-width:1144px){.paying #order{margin-left:656px}.paying #patience{margin-left:670px}}
+  @container stage (min-width:1144px){.paying #order{margin-left:656px}}
 
   /* الشاشات: الواجهة على ناحية والزراير على ناحية */
   #screen .box{padding-inline:calc(20px + var(--sr)) calc(20px + var(--sl));padding-block:14px calc(14px + var(--sb))}
