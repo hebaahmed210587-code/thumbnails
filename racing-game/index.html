@@ -135,6 +135,7 @@ ol b{direction:ltr;font-variant-numeric:tabular-nums}
 <section id="done" class="panel" hidden><div class="sheet"><h2 id="result"></h2><p id="sub"></p><ol id="board"></ol><div class="row"><button class="go" id="again2">سباق جديد</button><button class="alt" id="quit2">القائمة</button></div></div></section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -288,6 +289,22 @@ function makeCar(c){const g=new THREE.Group(),hull=new THREE.Group(),paint=mat(c
   const wheels=[];for(const z of[1.4,-1.4])for(const x of[-.98,.98]){const w=new THREE.Group(),s=new THREE.Group();w.position.set(x,.42,z);add(G.wheel,M.tyre,0,0,0,s);add(G.hub,M.hub,0,0,0,s);w.add(s);g.add(w);wheels.push(w)}
   const fire=new THREE.Group();for(const x of[-.5,.5]){const f=new THREE.Mesh(new THREE.ConeGeometry(.24,2,7).rotateX(-Math.PI/2),M.flame),k=new THREE.Mesh(new THREE.ConeGeometry(.12,1.1,7).rotateX(-Math.PI/2),M.core);f.position.set(x,.55,-3.2);k.position.set(x,.55,-2.8);fire.add(f,k)}fire.visible=false;g.add(fire);
   scene.add(g);return{g,hull,wheels,paint,fire,roll:0}}
+/* glTF trucks (Kenney, CC0). The code-built car above stays as the fallback when they cannot load. */
+const TRUCKS=[['red',11,256],['purple',1,128],['yellow',7,256],['green',1,384]]; // file, and the palette cell holding its paint
+const LOOK=[0,1,1,2,3],RIVAL_LOOK=[2,1,3,0,2];
+let trucks=null;
+function loadTrucks(){if(!THREE.GLTFLoader)return Promise.reject(new Error('no GLTFLoader'));const l=new THREE.GLTFLoader();
+  return Promise.all(TRUCKS.map(t=>new Promise((ok,no)=>l.load('models/vehicle-truck-'+t[0]+'.glb',f=>ok(f.scene),undefined,no)))).then(a=>{trucks=a})}
+function paintMap(src,[,col,y],c){const k=document.createElement('canvas');k.width=k.height=512;const x=k.getContext('2d');x.drawImage(src,0,0,512,512);
+  const a=new THREE.Color(c),g=x.createLinearGradient(0,y,0,y+128);g.addColorStop(0,'#'+a.clone().lerp(new THREE.Color('#fff'),.14).getHexString());g.addColorStop(1,'#'+a.clone().multiplyScalar(.72).getHexString());
+  x.fillStyle=g;x.fillRect(col*32,y,32,128);const t=new THREE.CanvasTexture(k);t.encoding=THREE.sRGBEncoding;t.flipY=false;return t}
+function dress(m,look,c){m.paint.color.copy(C(c));if(!trucks)return;
+  const src=trucks[look].clone(true),S=1.5;let skin=m.skin;
+  src.traverse(o=>{if(o.isMesh){if(m.skin===skin){skin?.map.dispose();skin?.dispose();m.skin=new THREE.MeshLambertMaterial({map:paintMap(o.material.map.image,TRUCKS[look],c)})}o.material=m.skin;o.castShadow=true}});
+  m.hull.clear();m.wheels.forEach(w=>m.g.remove(w));m.wheels=[];
+  for(const n of['body','underside']){const o=src.getObjectByName(n);o.position.multiplyScalar(S);o.scale.multiplyScalar(S);m.hull.add(o)}
+  for(const n of['front-left','front-right','back-left','back-right']){const o=src.getObjectByName('wheel-'+n),w=new THREE.Group(),s=new THREE.Group();w.position.copy(o.position).multiplyScalar(S);o.position.set(0,0,0);o.scale.multiplyScalar(S);s.add(o);w.add(s);m.g.add(w);m.wheels.push(w)}}
+const dressAll=()=>{dress(me.mesh,LOOK[color],COLORS[color]);ai.forEach((a,i)=>dress(a.mesh,RIVAL_LOOK[i],a.c))};
 
 /* ---------- state ---------- */
 const input={l:0,r:0,up:0,down:0,drift:0,nitro:0};
@@ -346,8 +363,8 @@ function stepMe(dt){
     if(out>0){me.vx-=nx*out*1.25;me.vz-=nz*out*1.25;const f=Math.exp(-dt*1.6)*(1-Math.min(.45,out*.018));me.vx*=f;me.vz*=f;if(out>5){thud(out/30);shake=Math.min(1,out/25)}
       const d=angle(p.h-me.h);if(Math.abs(d)<1.9)me.h+=d*Math.min(1,dt*5)}}
   /* contact with rivals, solved in track space */
-  for(const a of ai){const ds=a.prog-me.prog-Math.round((a.prog-me.prog)/LEN)*LEN,dn=a.off-me.off;if(Math.abs(ds)<4.3&&Math.abs(dn)<2.1){
-    const sdx=4.3-Math.abs(ds),sdn=2.1-Math.abs(dn);
+  for(const a of ai){const ds=a.prog-me.prog-Math.round((a.prog-me.prog)/LEN)*LEN,dn=a.off-me.off;if(Math.abs(ds)<4.3&&Math.abs(dn)<2.3){
+    const sdx=4.3-Math.abs(ds),sdn=2.3-Math.abs(dn);
     if(sdn<sdx*.9){const s=Math.sign(dn||1),q=sdn/2;me.x-=p.tz*s*q;me.z+=p.tx*s*q;a.off=clamp(a.off+s*q,-7.4,7.4);a.slip=s*3;const j=s*2.5*dt*10;me.vx-=p.tz*j;me.vz+=p.tx*j;me.vx*=1-dt*.5;me.vz*=1-dt*.5}
     else{const along=me.vx*p.tx+me.vz*p.tz,rel=(along-a.v)*Math.sign(ds);if(rel>0){const j=rel*.75*Math.sign(ds);me.vx-=p.tx*j;me.vz-=p.tz*j;a.v=Math.max(0,a.v+j*.6);if(rel>6){thud(rel/40);shake=Math.min(.8,rel/30)}}
       me.x-=p.tx*Math.sign(ds)*sdx*.5;me.z-=p.tz*Math.sign(ds)*sdx*.5;a.prog+=Math.sign(ds)*sdx*.5}}}
@@ -397,7 +414,7 @@ function hum(){if(!ac)return;const t=ac.currentTime,on=mode=='race'||mode=='coun
 /* ---------- interface ---------- */
 const radios=(box,name,list,cur,fn)=>{$(box).insertAdjacentHTML('beforeend',list.map((x,i)=>`<label ${x.c?`class="sw" style="--c:${x.c}"`:''}><input type="radio" id="${name}${i}" name="${name}" value="${i}" ${i==cur?'checked':''} ${x.c?`aria-label="${x.n}"`:''}><span>${x.c?'':x.n}</span></label>`).join(''));$(box).addEventListener('change',e=>fn(+e.target.value))};
 radios('levels','level',LEVELS,level,i=>{level=i;store.set('level',i);showBest();reset()});
-radios('colors','color',COLORS.map((c,i)=>({c,n:['أحمر','أزرق','بنفسجي','برتقالي','أخضر'][i]})),color,i=>{color=i;store.set('color',i);me.mesh.paint.color.copy(C(COLORS[i]))});
+radios('colors','color',COLORS.map((c,i)=>({c,n:['أحمر','أزرق','بنفسجي','برتقالي','أخضر'][i]})),color,i=>{color=i;store.set('color',i);dress(me.mesh,LOOK[i],COLORS[i])});
 function showBest(){const b=store.get('best'+level,null);$('best').textContent=b&&isFinite(b.race)?`رقمك في المستوى ${LEVELS[level].n}: السباق ${clock(b.race)}، وأسرع لفة ${clock(b.lap)}.`:''}
 function say(t,small,hold=0){const m=$('msg');if(m.textContent!==t)m.textContent=t;m.className=small?'small':'';flash=hold}
 function show(m){mode=m;$('menu').hidden=m!='menu';$('pause').hidden=m!='pause';$('done').hidden=m!='done';$('hud').hidden=m=='menu'||m=='done';$('pauseBtn').hidden=!(m=='race'||m=='count');document.body.classList.toggle('racing',m=='race'||m=='count');if(m!='race'&&m!='count')clearKeys()}
@@ -450,8 +467,11 @@ let camSnap=true,camH=0,orbit=.5;const look=new THREE.Vector3(),want=new THREE.V
 function camera(dt){
   const portrait=cam.aspect<1;let fov=portrait?76:60;
   if(mode=='menu'){orbit+=calm?0:dt*.1;const r=portrait?13:10.5,a=me.h+Math.PI+2.45+Math.sin(orbit)*.35;
-    cam.position.set(me.x+Math.sin(a)*r,2.7,me.z+Math.cos(a)*r);look.set(me.x+Math.sin(me.h)*-1,portrait?-2.5:-.9,me.z);camSnap=true;fov=portrait?62:50}
-  else{const dir=me.vf>6?me.h+Math.atan2(me.vl,me.vf)*.45:me.h;camH=camSnap?me.h:camH+angle(dir-camH)*(1-Math.exp(-7*dt));
+    cam.position.set(me.x+Math.sin(a)*r,2.7,me.z+Math.cos(a)*r);look.set(me.x,1,me.z);camSnap=true;
+    /* centre the car in the part of the screen the menu leaves free */
+    const H=innerHeight,cover=Math.min(H*.85,$('menu').firstElementChild.offsetHeight),need=Math.max(5*H/(H-cover),6.5/cam.aspect);
+    fov=clamp(Math.atan(need/2/r)*114.6,30,100);cam.setViewOffset(innerWidth,H,0,cover/2,innerWidth,H)}
+  else{if(cam.view?.enabled)cam.clearViewOffset();const dir=me.vf>6?me.h+Math.atan2(me.vl,me.vf)*.45:me.h;camH=camSnap?me.h:camH+angle(dir-camH)*(1-Math.exp(-7*dt));
     const back=7.6+(portrait?1.6:0)+(me.boost&&!calm?1:0);want.set(me.x-Math.sin(camH)*back,3.7+(portrait?.8:0),me.z-Math.cos(camH)*back);
     if(camSnap)cam.position.copy(want);else cam.position.lerp(want,1-Math.exp(-22*dt));
     look.set(me.x+Math.sin(camH)*9,1.1,me.z+Math.cos(camH)*9);
@@ -484,8 +504,10 @@ function frame(now){requestAnimationFrame(frame);const raw=(now-last)/1000;last=
   acc+=dt;while(acc>=DT){tick(DT);acc-=DT}
   if(mode!='pause'){for(const a of ai){pose(a);wheels(a,a.v,dt)}drawMe(dt);wheels(me,me.vf,dt);effects(dt);foam.scale.setScalar(1+Math.sin(now/1400)*.006);camera(dt);if(mode!='menu')hud();gl.render(scene,cam)}
   hum()}
-reset();showBest();$('start').textContent='ابدأ السباق';$('start').disabled=false;requestAnimationFrame(frame);
-window.raceDebug={me,ai,cars,pts,LEN,tick,input,cam,scene,gl,start,get mode(){return mode},get time(){return time},get results(){return results}};
+let ready=false;const boot=()=>{if(ready)return;ready=true;last=performance.now();$('start').textContent='ابدأ السباق';$('start').disabled=false;requestAnimationFrame(frame)};
+reset();showBest();$('start').textContent='جارٍ تحميل السيارات';
+loadTrucks().then(dressAll).catch(e=>console.warn('glTF trucks unavailable, using built-in cars',e)).then(boot);setTimeout(boot,8000);
+window.raceDebug={me,ai,cars,pts,LEN,tick,input,cam,scene,gl,start,get trucks(){return !!trucks},get mode(){return mode},get time(){return time},get results(){return results}};
 }
 }
 </script>
