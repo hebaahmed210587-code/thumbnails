@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>سباق الجزيرة</title>
-<meta name="claude:search" content="A 3D arcade car racing game in Arabic, set on a sunny low-poly island circuit. The player races five computer cars over three laps, drifting to fill a nitro bar, with keyboard or touch controls, a minimap, three difficulty levels and saved best times. Also known as a kart racer, racing game, لعبة سباق سيارات.">
+<meta name="claude:search" content="A 3D arcade car racing game in Arabic, set on a sunny low-poly island circuit. The player races five computer cars over three laps, drifting to fill a nitro bar and collecting red cans to refuel, with keyboard or touch controls, a minimap, three difficulty levels and saved best times. Also known as a kart racer, racing game, لعبة سباق سيارات.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@500;700;800&display=swap">
 <style>
@@ -36,6 +36,13 @@ h1,h2,.num{font-family:Lalezar,Tajawal,Impact,sans-serif;font-weight:400}
 #nitro{height:16px;background:#0d2b3acc;border-radius:4px;overflow:hidden;margin-top:6px;transform:skewX(-14deg)}
 #nitro i{display:block;height:100%;width:100%;background:var(--sun);transform-origin:right;transform:scaleX(.4)}
 #nitroLabel{font:700 14px Tajawal,sans-serif;direction:rtl;margin-top:3px}
+#fuel{position:absolute;bottom:var(--b);left:50%;width:min(460px,42vw);transform:translateX(-50%);display:flex;align-items:center;gap:9px;background:#0d2b3acc;border-radius:10px;padding:8px 12px;text-shadow:none}
+#fuel svg{width:24px;height:24px;flex:none;fill:#fff}
+#fuel span{font:700 15px/1 Tajawal,sans-serif}
+#fuel .bar{flex:1;height:18px;border-radius:4px;overflow:hidden;background:#fff3;position:relative}
+#fuel .bar::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,#0000 0 calc(25% - 2px),#0d2b3a calc(25% - 2px) 25%)}
+#fuel i{display:block;height:100%;background:#35d07f;transform-origin:left}
+#fuel.low i{background:#ff4a3d}#fuel.low svg{fill:#ff8a80}
 #tools{position:fixed;top:var(--t);right:var(--r);display:flex;gap:8px;z-index:3}
 #tools button{width:44px;background:var(--ink);color:#fff;border-radius:10px;display:grid;place-items:center;padding:0}
 #tools svg{width:22px;height:22px;fill:currentColor}
@@ -53,6 +60,7 @@ h1,h2,.num{font-family:Lalezar,Tajawal,Impact,sans-serif;font-weight:400}
 .touch.racing #pads{display:flex}
 .touch #gauge{bottom:calc(var(--b) + 108px);width:130px}
 .touch #speed{font-size:48px}
+.touch #fuel{left:var(--l);right:calc(var(--r) + 142px);bottom:calc(var(--b) + 108px);width:auto;transform:none}
 .touch .keys{display:none}
 body:not(.touch) .thumbs{display:none}
 
@@ -66,7 +74,7 @@ h2{margin:0 0 6px;font-size:clamp(34px,6vw,50px);line-height:1.05}
 p{margin:4px 0 0;max-width:60ch}
 fieldset{border:0;margin:0;padding:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 fieldset+fieldset{margin-top:10px}
-legend{float:right;font-weight:800;width:76px;padding:0}
+legend{float:right;font-weight:800;width:78px;padding:0}
 label{cursor:pointer;position:relative}
 label input{position:absolute;opacity:0;inset:0;margin:0}
 label span{display:grid;place-items:center;min-height:44px;padding:4px 18px 0;border-radius:10px;background:#fff6;font-weight:700}
@@ -92,7 +100,7 @@ ol b{direction:ltr;font-variant-numeric:tabular-nums}
  #menu .go{width:100%}#info{gap:12px;left:auto;right:calc(var(--r) + 104px);transform:none;padding-inline:9px}
 }
 @media(max-width:420px){label span{padding-inline:13px}legend{width:70px}label span{padding-inline:11px}fieldset{gap:6px}.sw span{width:42px}.sw span{padding:0}#pads button{width:66px;height:70px}#pads div{gap:8px}}
-@media(max-height:480px){#menu .sheet{padding-block:10px;gap:6px 24px;grid-template-columns:minmax(0,1fr) auto}#menu .sheet>div:nth-child(2){grid-row:1/3;grid-column:2}#menu .go{width:100%;min-height:50px;font-size:26px}#menu p,#menu .help{display:none}h1{font-size:34px}fieldset{flex-wrap:nowrap}fieldset+fieldset{margin-top:6px}#pads button{height:62px}#pads #pNitro{height:74px}.touch #gauge{right:auto;left:var(--l);bottom:auto;top:calc(var(--t) + 62px);text-align:left}.touch #speed{font-size:36px}#nitroLabel{direction:ltr}#done .go{min-height:48px;font-size:24px}#done .alt{min-height:48px}#done .sheet{padding-block:8px}#done h2{font-size:28px;margin:0}#done ol li{padding-block:1px}#done p{margin:0}ol{margin-top:6px}ol li{padding-block:3px}.row{margin-top:8px}#done .sheet,#pause .sheet{padding-block:14px}}
+@media(max-height:480px){#menu .sheet{padding-block:10px;gap:6px 24px;grid-template-columns:minmax(0,1fr) auto}#menu .sheet>div:nth-child(2){grid-row:1/3;grid-column:2}#menu .go{width:100%;min-height:50px;font-size:26px}#menu p,#menu .help{display:none}h1{font-size:34px}fieldset{flex-wrap:nowrap}fieldset+fieldset{margin-top:6px}#pads button{height:62px}#pads #pNitro{height:74px}.touch #gauge{right:auto;left:var(--l);bottom:auto;top:calc(var(--t) + 62px);text-align:left}.touch #speed{font-size:36px}.touch #fuel{left:calc(var(--l) + 170px);right:calc(var(--r) + 254px);bottom:var(--b);padding-inline:8px}#nitroLabel{direction:ltr}#done .go{min-height:48px;font-size:24px}#done .alt{min-height:48px}#done .sheet{padding-block:8px}#done h2{font-size:28px;margin:0}#done ol li{padding-block:1px}#done p{margin:0}ol{margin-top:6px}ol li{padding-block:3px}.row{margin-top:8px}#done .sheet,#pause .sheet{padding-block:14px}}
 </style>
 </head>
 <body>
@@ -103,6 +111,7 @@ ol b{direction:ltr;font-variant-numeric:tabular-nums}
   <div id="info"><div><span>لفة</span><b id="lap">1/3</b></div><div><span>الوقت</span><b id="time">0:00.0</b></div></div>
   <canvas id="map" width="320" height="320"></canvas>
   <div id="gauge"><div><span id="speed">0</span> <small>km/h</small></div><div id="nitro"><i></i></div><div id="nitroLabel">نيترو</div></div>
+  <div id="fuel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h9v8h1.500a2 2 0 0 1 2 2v4a1 1 0 0 0 2 0V9.500L16 7l1.300-1.300 3.200 3.200V17a3 3 0 0 1-6 0v-4H13v8H4zM6 5v5h5V5z"/></svg><div class="bar"><i></i></div><span>بنزين</span></div>
   <div id="msg" role="status"></div>
 </div>
 
@@ -117,15 +126,17 @@ ol b{direction:ltr;font-variant-numeric:tabular-nums}
 </div>
 
 <section id="menu" class="panel"><div class="sheet">
-  <div><h1>سباق الجزيرة</h1><p id="intro">ثلاث لفات ضد خمس سيارات، وأنت تنطلق من الأخير.</p></div>
+  <div><h1>سباق الجزيرة</h1><p id="intro">ثلاث لفات ضد خمس سيارات، وأنت تنطلق من الأخير. انتبه للبنزين.</p></div>
   <div>
     <fieldset id="levels"><legend>المستوى</legend></fieldset>
+    <fieldset id="weather"><legend>الجو</legend></fieldset>
     <fieldset id="colors"><legend>السيارة</legend></fieldset>
   </div>
   <button class="go" id="start" disabled>جارٍ التحميل</button>
   <div class="help">
     <div class="keys"><span><kbd>↑</kbd>بنزين</span><span><kbd>← →</kbd>توجيه</span><span><kbd>↓</kbd>فرامل ورجوع</span><span><kbd>Shift</kbd>انجراف</span><span><kbd>مسافة</kbd>نيترو</span><span><kbd>P</kbd>إيقاف</span></div>
     <div class="thumbs">البنزين تلقائي. وجّه بالسهمين، واستخدم الانجراف في المنعطفات لتعبئة النيترو.</div>
+    <div>العبوات الحمراء بنزين، والزرقاء نيترو. إذا فرغ الخزان تبطئ السيارة حتى تجد عبوة حمراء.</div>
     <div id="best"></div>
   </div>
 </div></section>
@@ -179,9 +190,23 @@ float softSun(sampler2D map,vec2 size,vec3 p){
 }
 `+src.slice(a,b+test.length)+'\nreturn softSun(shadowMap,shadowMapSize,shadowCoord.xyz);\n'+src.slice(b+test.length)}
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(62,1,.5,1800);
-scene.fog=new THREE.Fog('#bfe9ec',220,1100);
+/* sea mist: thick near the ground, thin above, warmer toward the sun.
+   THREE.Fog only carries the numbers: near = density per metre at sea level, far = height at which it thins out */
+const MIST=[{n:'صافٍ',d:.0006,h:30},{n:'ضباب',d:.0026,h:24},{n:'كثيف',d:.0085,h:20}];
+Object.assign(THREE.ShaderChunk,{
+ fog_pars_vertex:'#ifdef USE_FOG\nvarying vec3 vMist;\n#endif',
+ fog_vertex:'#ifdef USE_FOG\nvMist=mvPosition.xyz*mat3(viewMatrix);\n#endif',
+ fog_pars_fragment:'#ifdef USE_FOG\nuniform vec3 fogColor;uniform float fogNear;uniform float fogFar;varying vec3 vMist;\n#endif',
+ fog_fragment:`#ifdef USE_FOG
+ {float far=length(vMist),rise=vMist.y/fogFar,thin=abs(rise)<.001?1.:(1.-exp(-rise))/rise;
+ float mist=1.-exp(-fogNear*exp(-max(cameraPosition.y,0.)/fogFar)*thin*max(0.,far-12.));
+ float sunward=pow(max(0.,dot(vMist/max(far,.001),normalize(vec3(-70.,38.,-60.)))),5.);
+ gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(fogColor,vec3(1.,.86,.62),sunward*.6),min(mist,.97));}
+#endif`});
+let mist=clamp(store.get('mist',1)|0,0,2);
+scene.fog=new THREE.Fog('#d4f2ee',MIST[mist].d,MIST[mist].h);
 const C=c=>new THREE.Color(c).convertSRGBToLinear(),glow=(c,k)=>C(c).multiplyScalar(k); // glow: brighter than white, so bloom picks it up
-scene.fog.color=C('#bfe9ec');
+scene.fog.color=C('#d4f2ee');
 /* PBR: every lit surface is metal/roughness, lit by the sun and by an environment map made from the sky */
 const mat=(c,o={})=>new THREE.MeshStandardMaterial({color:C(c),roughness:.82,metalness:0,envMapIntensity:.45,...o});
 
@@ -358,8 +383,8 @@ function reset(){
   const L=LEVELS[level];time=0;results=null;
   ai.forEach((a,i)=>{const s=-7-i*7;Object.assign(a,{prog:s,off:i%2?3.6:-3.6,lane:(i-2)*1.9,v:0,done:0,top:L.v*(1-.022*i),grip:L.g*(1-.03*i),spin:0,steer:0,pass:0});pose(a)});
   place(-7-5*7,3.6,o);
-  Object.assign(me,{x:o.x,z:o.z,h:o.h,vx:0,vz:0,vf:0,vl:0,steer:0,nitro:.4,boost:false,prog:-42,idx:0,off:3.6,done:0,lapStart:0,lap:0,best:Infinity,slide:false,wrong:0,auto:false});
-  me.idx=Math.round(me.prog/STEP);locate(me);me.prog=-42;drawMe(0);cans.forEach(c=>{c.wait=0});
+  Object.assign(me,{x:o.x,z:o.z,h:o.h,vx:0,vz:0,vf:0,vl:0,steer:0,nitro:.4,fuel:1,warned:false,boost:false,prog:-42,idx:0,off:3.6,done:0,lapStart:0,lap:0,best:Infinity,slide:false,wrong:0,auto:false});
+  me.idx=Math.round(me.prog/STEP);locate(me);me.prog=-42;drawMe(0);[...cans,...fuels].forEach(c=>{c.wait=0});
 }
 function pose(a){place(a.prog,a.off,o);a.x=o.x;a.z=o.z;a.h=o.h+(a.yaw||0);const g=a.mesh.g;g.position.set(a.x,.1,a.z);g.rotation.y=a.h}
 /* nearest centre-line sample, searched near the last one so corners cannot be cut */
@@ -384,8 +409,10 @@ function stepMe(dt){
   me.steer=lerp(me.steer,I.l-I.r,1-Math.exp(-(I.l||I.r?7:11)*dt));
   let sx=Math.sin(me.h),cz=Math.cos(me.h),vf=me.vx*sx+me.vz*cz,vl=me.vx*cz-me.vz*sx;
   const gravel=Math.abs(me.off)>HALF+1.1;
-  me.boost=!!I.nitro&&me.nitro>.01&&vf>3;if(me.boost)me.nitro=Math.max(0,me.nitro-dt*.36);
-  const vmax=(gravel?30:VMAX)*(me.boost?1.28:1);
+  me.boost=!!I.nitro&&me.nitro>.01&&vf>3&&me.fuel>0;if(me.boost)me.nitro=Math.max(0,me.nitro-dt*.36);
+  /* a tank lasts about 55 s of full throttle, half that on nitro; an empty one leaves a crawl, never a dead stop */
+  if(!me.done&&(I.up||me.boost)){me.fuel=Math.max(0,me.fuel-dt/(me.boost?27:55));if(me.fuel<.2&&!me.warned){me.warned=true;beep(330,.15);beep(330,.15,.22)}}
+  const vmax=me.fuel>0?(gravel?30:VMAX)*(me.boost?1.28:1):17;
   if(I.up||me.boost){if(vf<vmax)vf+=(me.boost?44:25)*(1-Math.max(0,vf/vmax)**2*.96)*dt;else vf-=(gravel?34:12)*dt}
   else if(!I.down)vf-=Math.sign(vf)*Math.min(Math.abs(vf),(gravel?24:9)*dt);
   if(I.down)vf=vf>.5?vf-46*dt:Math.max(-13,vf-18*dt);
@@ -411,6 +438,7 @@ function stepMe(dt){
       me.x-=p.tx*Math.sign(ds)*sdx*.5;me.z-=p.tz*Math.sign(ds)*sdx*.5;a.prog+=Math.sign(ds)*sdx*.5}}}
   locate(me);me.vf=me.vx*Math.sin(me.h)+me.vz*Math.cos(me.h);me.vl=me.vx*Math.cos(me.h)-me.vz*Math.sin(me.h);
   me.wrong=Math.cos(me.h-p.h)<-.3&&me.vf>4?me.wrong+dt:0;
+  for(const c of fuels)if(c.wait<=0&&(c.x-me.x)**2+(c.z-me.z)**2<7.5){c.wait=7;me.fuel=Math.min(1,me.fuel+.35);me.warned=me.fuel<.2;beep(523,.1);beep(784,.14,.09)}
   for(const c of cans)if(c.wait<=0&&(c.x-me.x)**2+(c.z-me.z)**2<7.5){c.wait=7;me.nitro=Math.min(1,me.nitro+.34);beep(880,.09);beep(1320,.12,.08)}
 }
 function drawMe(dt){const m=me.mesh,g=m.g;g.position.set(me.x,.1,me.z);g.rotation.y=me.h;
@@ -421,7 +449,10 @@ function wheels(c,v,dt){c.mesh.roll+=v*dt/.355;c.mesh.wheels.forEach((w,i)=>{w.c
 /* nitro canisters */
 const cans=[[.09,3],[.2,-4],[.31,0],[.42,4],[.53,-3.5],[.66,3],[.78,-2],[.9,4]].map(([f,off])=>{place(f*LEN,off,o);return{x:o.x,z:o.z,wait:0,turn:0}});
 const canParts=[[new THREE.CylinderGeometry(.5,.5,1.5,12),mat('#1668e3',{emissive:C('#0a3a8a'),roughness:.25})],[new THREE.CylinderGeometry(.2,.3,.4,10).translate(0,.95,0),M.hub],[new THREE.TorusGeometry(1.25,.1,6,24),new THREE.MeshBasicMaterial({color:glow('#ffc21e',2.2)})]].map(([g,m],i)=>{const im=instances(g,m,cans);im.castShadow=!i;im.receiveShadow=false;return im});
-const canPose=new THREE.Object3D();function syncCans(){cans.forEach((c,i)=>{canPose.position.set(c.x,1.5,c.z);canPose.rotation.y=c.turn;canPose.scale.setScalar(c.wait>0?0:1);canPose.updateMatrix();canParts.forEach(p=>p.setMatrixAt(i,canPose.matrix))});canParts.forEach(p=>p.instanceMatrix.needsUpdate=true)}
+/* fuel: red jerry cans, placed between the nitro ones */
+const fuels=[[.145,-3],[.365,3],[.6,0],[.84,-3.5]].map(([f,off])=>{place(f*LEN,off,o);return{x:o.x,z:o.z,wait:0,turn:0}});
+const fuelParts=[[box(1.15,1.4,.55),mat('#e8352e',{emissive:C('#5a0c08'),roughness:.3})],[box(.7,.16,.3).translate(-.1,.92,0),M.dark],[box(.26,.34,.3).translate(.42,.84,0),mat('#ffd23c')],[box(.62,.16,.6),mat('#fffaf0')],[new THREE.TorusGeometry(1.25,.1,6,24),new THREE.MeshBasicMaterial({color:glow('#ff5a3c',2.2)})]].map(([g,m],i)=>{const im=instances(g,m,fuels);im.castShadow=!i;im.receiveShadow=false;return im});
+const canPose=new THREE.Object3D();function syncCans(){for(const[list,parts]of[[cans,canParts],[fuels,fuelParts]]){list.forEach((c,i)=>{canPose.position.set(c.x,1.5,c.z);canPose.rotation.y=c.turn;canPose.scale.setScalar(c.wait>0?0:1);canPose.updateMatrix();parts.forEach(p=>p.setMatrixAt(i,canPose.matrix))});parts.forEach(p=>p.instanceMatrix.needsUpdate=true)}}
 
 /* smoke and skid marks */
 const smoke=[],puffG=new THREE.IcosahedronGeometry(.55,0);
@@ -435,7 +466,7 @@ function effects(dt){
     for(const x of[-.95,.95]){const wx=me.x-s*1.4+c*x,wz=me.z-c*1.4-s*x;if(Math.random()<.6)puff(wx,wz,gravel?'#e9c27a':'#f3f6f6');
       if(!gravel){dm.position.set(wx,.16,wz);dm.rotation.y=dir;dm.updateMatrix();skid.setMatrixAt(skI++%SK,dm.matrix)}}skid.instanceMatrix.needsUpdate=true}
   for(const p of smoke)if(p.t<.7){p.t+=dt;p.m.scale.setScalar(.6+p.t*3);p.m.position.y+=dt*1.4;p.m.material.opacity=.5*(1-p.t/.7);if(p.t>=.7)p.m.visible=false}
-  for(const c of cans){c.turn+=dt*2.4;if(c.wait>0)c.wait-=dt}
+  for(const c of[...cans,...fuels]){c.turn+=dt*2.4;if(c.wait>0)c.wait-=dt}
 }
 
 /* ---------- sound ---------- */
@@ -455,6 +486,7 @@ function hum(){if(!ac)return;const t=ac.currentTime,on=mode=='race'||mode=='coun
 /* ---------- interface ---------- */
 const radios=(box,name,list,cur,fn)=>{$(box).insertAdjacentHTML('beforeend',list.map((x,i)=>`<label ${x.c?`class="sw" style="--c:${x.c}"`:''}><input type="radio" id="${name}${i}" name="${name}" value="${i}" ${i==cur?'checked':''} ${x.c?`aria-label="${x.n}"`:''}><span>${x.c?'':x.n}</span></label>`).join(''));$(box).addEventListener('change',e=>fn(+e.target.value))};
 radios('levels','level',LEVELS,level,i=>{level=i;store.set('level',i);showBest();reset()});
+radios('weather','mist',MIST,mist,i=>{mist=i;store.set('mist',i);scene.fog.near=MIST[i].d;scene.fog.far=MIST[i].h});
 radios('colors','color',COLORS.map((c,i)=>({c,n:['أحمر','أزرق','بنفسجي','برتقالي','أخضر'][i]})),color,i=>{color=i;store.set('color',i);dress(me.mesh,COLORS[i])});
 function showBest(){const b=store.get('best'+level,null);$('best').textContent=b&&isFinite(b.race)?`رقمك في المستوى ${LEVELS[level].n}: السباق ${clock(b.race)}، وأسرع لفة ${clock(b.lap)}.`:''}
 function say(t,small,hold=0){const m=$('msg');if(m.textContent!==t)m.textContent=t;m.className=small?'small':'';flash=hold}
@@ -498,10 +530,11 @@ for(const[id,k]of[['pLeft','l'],['pRight','r'],['pBrake','down'],['pDrift','drif
 const map=$('map').getContext('2d'),bx=Math.min(...pts.map(p=>p.x)),by=Math.min(...pts.map(p=>p.z)),bw=Math.max(...pts.map(p=>p.x))-bx,bh=Math.max(...pts.map(p=>p.z))-by,ms=284/Math.max(bw,bh);
 const mx=x=>160+(x-bx-bw/2)*ms,my=z=>160+(z-by-bh/2)*ms,path=new Path2D();pts.forEach((p,i)=>path[i?'lineTo':'moveTo'](mx(p.x),my(p.z)));path.closePath();
 function drawMap(){map.clearRect(0,0,320,320);map.lineJoin='round';map.strokeStyle='#0d2b3a';map.lineWidth=20;map.stroke(path);map.strokeStyle='#fff';map.lineWidth=10;map.stroke(path);
+  for(const c of fuels)if(c.wait<=0){map.fillStyle='#e8352e';map.strokeStyle='#fff';map.lineWidth=4;map.beginPath();map.rect(mx(c.x)-8,my(c.z)-8,16,16);map.fill();map.stroke()}
   for(const c of[...ai,me]){map.beginPath();map.arc(mx(c.x),my(c.z),c.me?13:9,0,7);map.fillStyle=c.me?COLORS[color]:c.c;map.fill();map.lineWidth=c.me?5:3;map.strokeStyle=c.me?'#ffd23c':'#0d2b3a';map.stroke()}}
 const put=(id,t)=>{const e=$(id);if(e.textContent!==t)e.textContent=t};
 function hud(){const pos=1+ai.filter(a=>a.done||a.prog>me.prog).length;put('pos',String(pos));put('lap',clamp(Math.floor(me.prog/LEN)+1,1,LAPS)+'/'+LAPS);put('time',clock(time));put('speed',String(Math.round(Math.abs(me.vf)*3.6)));
-  $('nitro').firstChild.style.transform=`scaleX(${me.nitro})`;drawMap()}
+  $('nitro').firstChild.style.transform=`scaleX(${me.nitro})`;$('fuel').querySelector('i').style.transform=`scaleX(${me.fuel})`;$('fuel').classList.toggle('low',me.fuel<.2);drawMap()}
 
 /* camera */
 let camSnap=true,camH=0,orbit=.5;const look=new THREE.Vector3(),want=new THREE.Vector3();
@@ -558,6 +591,7 @@ function tick(dt){
       if(lap>=LAPS){me.done=time;finish();return}
       say(lap==LAPS-1?'اللفة الأخيرة':'اللفة '+clock(t),true,2);beep(660,.15);beep(990,.2,.12)}
     if(flash>0){flash-=dt;if(flash<=0)say('')}
+    if(me.fuel<=0)say('نفد البنزين، ابحث عن عبوة حمراء',true,.3);
     if(me.wrong>.8)say('الاتجاه معاكس',true,.3)}
 }
 const DT=1/120;let last=performance.now(),acc=0,slow=0,frames=0;
@@ -570,7 +604,7 @@ function frame(now){requestAnimationFrame(frame);const raw=(now-last)/1000;last=
 let ready=false;const boot=()=>{if(ready)return;ready=true;last=performance.now();$('start').textContent='ابدأ السباق';$('start').disabled=false;requestAnimationFrame(frame)};
 reset();showBest();$('start').textContent='جارٍ تحميل السيارات';
 loadCar().then(dressAll).catch(e=>console.warn('glTF car unavailable, using the built-in one',e)).then(boot);setTimeout(boot,8000);
-window.raceDebug={me,ai,cars,pts,LEN,tick,input,cam,scene,gl,start,bloom,draw,get model(){return !!model},get mode(){return mode},get time(){return time},get results(){return results}};
+window.raceDebug={me,fuels,ai,cars,pts,LEN,tick,input,cam,scene,gl,start,bloom,draw,get model(){return !!model},get mode(){return mode},get time(){return time},get results(){return results}};
 }
 }
 </script>
