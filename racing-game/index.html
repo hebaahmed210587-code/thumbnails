@@ -21,15 +21,20 @@ button:focus-visible,input:focus-visible+span{outline:3px solid var(--ink);outli
 h1,h2,.num{font-family:Lalezar,Tajawal,Impact,sans-serif;font-weight:400}
 [hidden]{display:none!important}
 
+/* the game is always played sideways on a phone: held upright, the whole page is turned a quarter */
+body{container-type:size;width:100%}
+body.turn{position:fixed;top:0;left:0;transform-origin:0 0;transform:rotate(90deg) translateY(-100%);
+  --t:max(14px,env(safe-area-inset-right));--b:max(16px,env(safe-area-inset-left));--l:max(16px,env(safe-area-inset-top));--r:max(16px,env(safe-area-inset-bottom))}
+
 /* HUD */
 #hud{position:fixed;inset:0;pointer-events:none;color:#fff;direction:ltr;text-shadow:0 2px 0 #0d2b3a99}
-#place{position:absolute;top:var(--t);left:var(--l);font-size:clamp(52px,9vw,84px);line-height:.9}
+#place{position:absolute;top:var(--t);left:var(--l);font-size:clamp(52px,9cqw,84px);line-height:.9}
 #place small{font-size:.42em}
-#info{position:absolute;top:var(--t);left:50%;transform:translateX(-50%);display:flex;gap:18px;font-size:clamp(20px,3vw,28px);line-height:1.1;text-align:center}
+#info{position:absolute;top:var(--t);left:50%;transform:translateX(-50%);display:flex;gap:18px;font-size:clamp(20px,3cqw,28px);line-height:1.1;text-align:center}
 #info{background:#0d2b3acc;border-radius:10px;padding:5px 14px 3px;text-shadow:none}
 #info span{display:block;font:700 14px Tajawal,Tahoma,sans-serif}
 #info b{font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap}
-#map{position:absolute;top:calc(var(--t) + 52px);right:var(--r);width:clamp(96px,17vw,160px);height:clamp(96px,17vw,160px)}
+#map{position:absolute;top:calc(var(--t) + 52px);right:var(--r);width:clamp(96px,17cqw,160px);height:clamp(96px,17cqw,160px)}
 #gauge{position:absolute;right:var(--r);bottom:var(--b);width:190px;text-align:right}
 #speed{font-size:68px;line-height:.9;font-variant-numeric:tabular-nums}
 #gauge small{font:700 15px Tajawal,sans-serif}
@@ -41,10 +46,10 @@ h1,h2,.num{font-family:Lalezar,Tajawal,Impact,sans-serif;font-weight:400}
 #tools{position:fixed;top:var(--t);right:var(--r);display:flex;gap:8px;z-index:3}
 #tools button{width:44px;background:var(--ink);color:#fff;border-radius:10px;display:grid;place-items:center;padding:0}
 #tools svg{width:22px;height:22px;fill:currentColor}
-#msg{position:absolute;inset:24% 16px auto;text-align:center;direction:rtl;font:400 clamp(44px,9vw,92px)/1 Lalezar,Tajawal,sans-serif;color:var(--sun);-webkit-text-stroke:2px var(--ink);paint-order:stroke fill}
-#msg.small{font-size:clamp(28px,5vw,44px)}
+#msg{position:absolute;inset:24% 16px auto;text-align:center;direction:rtl;font:400 clamp(44px,9cqw,92px)/1 Lalezar,Tajawal,sans-serif;color:var(--sun);-webkit-text-stroke:2px var(--ink);paint-order:stroke fill}
+#msg.small{font-size:clamp(28px,5cqw,44px)}
 
-#camBtn{position:fixed;z-index:1;display:none;place-items:center;width:44px;padding:0;border-radius:10px;background:var(--ink);color:#fff;top:calc(var(--t) + 56px);right:calc(var(--r) + clamp(96px,17vw,160px) + 10px)}
+#camBtn{position:fixed;z-index:1;display:none;place-items:center;width:44px;padding:0;border-radius:10px;background:var(--ink);color:#fff;top:calc(var(--t) + 56px);right:calc(var(--r) + clamp(96px,17cqw,160px) + 10px)}
 #camBtn svg{width:24px;height:24px;fill:currentColor}.racing #camBtn{display:grid}
 /* touch pads */
 #pads{position:fixed;inset:auto 0 0;padding:0 var(--r) var(--b) var(--l);display:none;justify-content:space-between;align-items:end;direction:ltr;pointer-events:none}
@@ -67,10 +72,10 @@ body:not(.touch) .thumbs{display:none}
 /* panels */
 .panel{position:fixed;inset:0;z-index:2;display:flex;overflow:auto;touch-action:pan-y}
 #menu{align-items:end}
-.sheet{background:var(--sun);width:100%;padding:22px max(5vw,var(--r)) max(22px,var(--b)) max(5vw,var(--l))}
+.sheet{background:var(--sun);width:100%;padding:22px max(5cqw,var(--r)) max(22px,var(--b)) max(5cqw,var(--l))}
 #menu .sheet{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.5fr) auto;gap:18px 40px;align-items:center;margin-top:auto}
-h1{margin:0;font-size:clamp(42px,6vw,64px);line-height:1}
-h2{margin:0 0 6px;font-size:clamp(34px,6vw,50px);line-height:1.05}
+h1{margin:0;font-size:clamp(42px,6cqw,64px);line-height:1}
+h2{margin:0 0 6px;font-size:clamp(34px,6cqw,50px);line-height:1.05}
 p{margin:4px 0 0;max-width:60ch}
 fieldset{border:0;margin:0;padding:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 fieldset+fieldset{margin-top:10px}
@@ -95,12 +100,12 @@ ol li{display:grid;grid-template-columns:34px 22px 1fr auto;gap:8px;align-items:
 ol li.me{background:var(--ink);color:#fff}
 ol i{width:20px;height:20px;border-radius:5px;border:2px solid #fff}
 ol b{direction:ltr;font-variant-numeric:tabular-nums}
-@media(max-width:860px){
+@container (max-width:860px){
  #menu .sheet{grid-template-columns:minmax(0,1fr);gap:12px;padding-top:16px}
  #menu .go{width:100%}#info{gap:12px;left:auto;right:calc(var(--r) + 104px);transform:none;padding-inline:9px}
 }
-@media(max-width:420px){label span{padding-inline:13px}legend{width:70px}label span{padding-inline:11px}fieldset{gap:6px}.sw span{width:42px}.sw span{padding:0}#pads button{width:62px;height:74px}#pads div{gap:7px}}
-@media(max-height:480px){#menu .sheet{padding-block:10px;gap:6px 24px;grid-template-columns:minmax(0,1fr) auto}#menu .sheet>div:nth-child(2){grid-row:1/3;grid-column:2}#menu .go{width:100%;min-height:50px;font-size:26px}#menu p,#menu .help{display:none}h1{font-size:34px}fieldset{flex-wrap:nowrap}fieldset+fieldset{margin-top:6px}#pads button{height:66px}#pads .right button{height:50px}#pads .right #pGas{height:62px}.touch #gauge{right:auto;left:var(--l);bottom:auto;top:calc(var(--t) + 58px);text-align:left}.touch #rev{justify-content:flex-start;margin:0}.touch #speed{font-size:36px}#nitroLabel{direction:ltr}#done .go{min-height:48px;font-size:24px}#done .alt{min-height:48px}#done .sheet{padding-block:8px}#done h2{font-size:28px;margin:0}#done ol li{padding-block:1px}#done p{margin:0}ol{margin-top:6px}ol li{padding-block:3px}.row{margin-top:8px}#done .sheet,#pause .sheet{padding-block:14px}}
+@container (max-width:420px){label span{padding-inline:13px}legend{width:70px}label span{padding-inline:11px}fieldset{gap:6px}.sw span{width:42px}.sw span{padding:0}#pads button{width:62px;height:74px}#pads div{gap:7px}}
+@container (max-height:480px){#menu .sheet{padding-block:10px;gap:6px 24px;grid-template-columns:minmax(0,1fr) auto}#menu .sheet>div:nth-child(2){grid-row:1/3;grid-column:2}#menu .go{width:100%;min-height:50px;font-size:26px}#menu p,#menu .help{display:none}h1{font-size:34px}fieldset{flex-wrap:nowrap}fieldset+fieldset{margin-top:6px}#pads button{height:66px}#pads .right button{height:50px}#pads .right #pGas{height:62px}.touch #gauge{right:auto;left:var(--l);bottom:auto;top:calc(var(--t) + 58px);text-align:left}.touch #rev{justify-content:flex-start;margin:0}.touch #speed{font-size:36px}#nitroLabel{direction:ltr}#done .go{min-height:48px;font-size:24px}#done .alt{min-height:48px}#done .sheet{padding-block:8px}#done h2{font-size:28px;margin:0}#done ol li{padding-block:1px}#done p{margin:0}ol{margin-top:6px}ol li{padding-block:3px}.row{margin-top:8px}#done .sheet,#pause .sheet{padding-block:14px}}
 </style>
 </head>
 <body>
@@ -552,7 +557,9 @@ radios('colors','color',COLORS.map((c,i)=>({c,n:['أحمر','أزرق','بنفس
 function showBest(){const b=store.get('best2-'+level,null);$('best').textContent=b&&isFinite(b.race)?`رقمك في المستوى ${LEVELS[level].n}: السباق ${clock(b.race)}، وأسرع لفة ${clock(b.lap)}.`:''}
 function say(t,small,hold=0){const m=$('msg');if(m.textContent!==t)m.textContent=t;m.className=small?'small':'';flash=hold}
 function show(m){mode=m;$('menu').hidden=m!='menu';$('pause').hidden=m!='pause';$('done').hidden=m!='done';$('hud').hidden=m=='menu'||m=='done';$('pauseBtn').hidden=!(m=='race'||m=='count');document.body.classList.toggle('racing',m=='race'||m=='count');if(m!='race'&&m!='count')clearKeys()}
-function start(){audio();reset();count=3.6;lastBeep=4;say('');show('count');camSnap=true;document.activeElement?.blur()}
+/* where the browser allows it, go full screen and lock the real orientation too; the turned page covers the rest */
+function sideways(){if(!touch||document.fullscreenElement)return;try{document.documentElement.requestFullscreen?.()?.then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{})}catch{}}
+function start(){sideways();audio();reset();count=3.6;lastBeep=4;say('');show('count');camSnap=true;document.activeElement?.blur()}
 let before='race';
 function pause(){if(mode=='race'||mode=='count'){before=mode;show('pause');$('resume').focus()}}
 function resume(){if(mode=='pause'){audio();show(before);document.activeElement?.blur()}}
@@ -577,7 +584,7 @@ $('mute').onclick=()=>{muted=!muted;store.set('muted',muted);setMute();$('mute')
 const KEYS={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ShiftLeft:'drift',ShiftRight:'drift',Space:'nitro',KeyB:'back'};
 let touch=false,releasePads=()=>{};
 function clearKeys(){releasePads();for(const k in input)input[k]=0;document.querySelectorAll('#pads .on').forEach(b=>b.classList.remove('on'))}
-const setTouch=v=>{touch=v;document.body.classList.toggle('touch',v)};setTouch(matchMedia('(pointer:coarse)').matches);
+const setTouch=v=>{touch=v;document.body.classList.toggle('touch',v);dispatchEvent(new Event('resize'))};setTouch(matchMedia('(pointer:coarse)').matches);
 addEventListener('keydown',e=>{const k=KEYS[e.code],live=mode=='race'||mode=='count';
   if(k&&live){e.preventDefault();input[k]=1;if(touch)setTouch(false)}
   if(e.repeat)return;if(e.code=='KeyP'||e.code=='Escape')mode=='pause'?resume():pause();if(e.code=='KeyC'&&live)nextView();if(e.code=='KeyM')$('mute').click()});
@@ -611,8 +618,8 @@ function camera(dt){
   if(mode=='menu'){orbit+=calm?0:dt*.1;const r=portrait?13:10.5,a=me.h+Math.PI+2.45+Math.sin(orbit)*.35;
     cam.position.set(me.x+Math.sin(a)*r,me.y+2.7,me.z+Math.cos(a)*r);look.set(me.x,me.y+1,me.z);camSnap=true;
     /* centre the car in the part of the screen the menu leaves free */
-    const H=innerHeight,cover=Math.min(H*.85,$('menu').firstElementChild.offsetHeight),need=Math.max(5*H/(H-cover),6.5/cam.aspect);
-    fov=clamp(Math.atan(need/2/r)*114.6,30,100);cam.setViewOffset(innerWidth,H,0,cover/2,innerWidth,H)}
+    const H=high(),cover=Math.min(H*.85,$('menu').firstElementChild.offsetHeight),need=Math.max(5*H/(H-cover),6.5/cam.aspect);
+    fov=clamp(Math.atan(need/2/r)*114.6,30,100);cam.setViewOffset(wide(),H,0,cover/2,wide(),H)}
   else{if(cam.view?.enabled)cam.clearViewOffset();
     /* chase camera: swings into slides, drops back under power, closes in under braking; the nose view is fixed to the car */
     const V=VIEWS[view],back=!!input.back&&mode=='race';if(back!==wasBack){wasBack=back;camSnap=true}
@@ -649,7 +656,8 @@ let bloom=null;
    free(){this.on=false;main.dispose();steps.forEach(t=>t.dispose())}};
   bloom.size(64,64);gl.setRenderTarget(main);const g=gl.getContext();if(g.checkFramebufferStatus(g.FRAMEBUFFER)!==g.FRAMEBUFFER_COMPLETE)bloom.free();gl.setRenderTarget(null)}}
 const draw=()=>{syncCars(cars.map(c=>c.mesh));syncCans();bloom?.on?bloom.draw():gl.render(scene,cam)};
-function size(){const w=innerWidth,h=innerHeight;gl.setPixelRatio(ratio);gl.setSize(w,h,false);if(bloom?.on)bloom.size(Math.floor(w*ratio),Math.floor(h*ratio));cam.aspect=w/h;cam.updateProjectionMatrix()}
+const turned=()=>touch&&innerHeight>innerWidth,wide=()=>turned()?innerHeight:innerWidth,high=()=>turned()?innerWidth:innerHeight;
+function size(){const w=wide(),h=high(),t=turned(),B=document.body;B.classList.toggle('turn',t);B.style.width=t?w+'px':'';B.style.height=t?h+'px':'';gl.setPixelRatio(ratio);gl.setSize(w,h,false);if(bloom?.on)bloom.size(Math.floor(w*ratio),Math.floor(h*ratio));cam.aspect=w/h;cam.updateProjectionMatrix()}
 addEventListener('resize',size);size();
 
 /* ---------- loop ---------- */
